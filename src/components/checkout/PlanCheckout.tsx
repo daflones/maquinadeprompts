@@ -1,0 +1,99 @@
+"use client";
+/* Cards de pacote + sheet animado de pagamento (cartão ou PIX).
+   Portado do checkout do SeekerAI: mesmo fluxo de sheet, luz de pagamento e retorno. */
+import * as Dialog from "@radix-ui/react-dialog";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CheckCircle2, ChevronRight, CreditCard, Crown, Loader2, Lock, QrCode, Sparkles, Zap } from "lucide-react";
+import { PaymentLight } from "./PaymentLight";
+import { leaveForCheckout, type CheckoutSelection } from "./return";
+import { brl, brlNum } from "@/lib/format";
+
+export type CheckoutPlan = { slug: string; name: string; price_cents: number; prompts: number; badge: string | null; description: string; features: string[]; featured: boolean };
+const ACCENTS = ["#22d3ee", "#ff6a1a", "#b69cff", "#2fd27a"];
+const ICONS = [Zap, Sparkles, Crown, Zap];
+
+export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
+  const [sheet, setSheet] = useState<{ slug: string; method: "card" | "pix" } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const accent = (slug: string) => ACCENTS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ACCENTS.length];
+  const Icon = (slug: string) => ICONS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ICONS.length];
+
+  // Volta do navegador (bfcache): destrava o botão.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => { if (e.persisted) { setBusy(false); setSheet(null); } };
+    window.addEventListener("pageshow", reset); return () => window.removeEventListener("pageshow", reset);
+  }, []);
+  // Plano escolhido na landing (?plano=slug) abre direto a escolha de pagamento. Pagar ainda exige o clique.
+  const intent = useRef(false);
+  useEffect(() => {
+    if (intent.current) return; intent.current = true;
+    const slug = new URLSearchParams(location.search).get("plano");
+    if (slug && plans.some((p) => p.slug === slug)) { history.replaceState(null, "", location.pathname); setSheet({ slug, method: "pix" }); }
+  }, [plans]);
+  // "Tentar de novo" vindo do sheet de retorno.
+  useEffect(() => {
+    const retry = (e: Event) => { const c = (e as CustomEvent<CheckoutSelection>).detail; if (c && plans.some((p) => p.slug === c.slug)) { setError(""); setSheet({ slug: c.slug, method: c.method }); } };
+    window.addEventListener("mq:retry-payment", retry); return () => window.removeEventListener("mq:retry-payment", retry);
+  }, [plans]);
+
+  async function pay() {
+    if (!sheet || busy) return;
+    setBusy(true); setError("");
+    try {
+      const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planSlug: sheet.slug, method: sheet.method }) });
+      const data = await res.json() as { checkoutUrl?: string; reference?: string; error?: string };
+      if (!res.ok || !data.checkoutUrl) { setError(data.error ?? "Não foi possível abrir o pagamento."); setBusy(false); return; }
+      leaveForCheckout(data.checkoutUrl, data.reference ?? "", { slug: sheet.slug, method: sheet.method });
+    } catch { setError("Falha de conexão. Tente de novo."); setBusy(false); }
+  }
+
+  const sPlan = sheet ? plans.find((p) => p.slug === sheet.slug) : null;
+  return <div>
+    <div className="grid gap-5 md:grid-cols-3">
+      {plans.map((p) => { const I = Icon(p.slug); return <article key={p.slug} className={`plan-card${p.featured ? " featured" : ""}`} style={{ "--plan-accent": accent(p.slug) } as CSSProperties}>
+        {p.badge && <span className="plan-flag">{p.badge}</span>}
+        <div className="flex items-center gap-3"><span className="plan-icon"><I size={21} /></span><h3 style={{ fontSize: 22, margin: 0 }}>{p.name}</h3></div>
+        <div className="plan-price"><span>R$</span><strong>{brlNum(p.price_cents)}</strong></div>
+        <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--fg2)" }}><strong style={{ color: "var(--white)" }}>{p.prompts} prompts</strong> · {brl(Math.round(p.price_cents / p.prompts))} cada · pagamento único</p>
+        <p className="muted" style={{ fontSize: 14, lineHeight: 1.6, margin: "12px 0 0" }}>{p.description}</p>
+        <ul className="plan-features">{p.features.map((f) => <li key={f}><CheckCircle2 size={15} />{f}</li>)}</ul>
+        <button type="button" className={`btn ${p.featured ? "btn-primary" : "btn-glass"}`} style={{ marginTop: "auto", minHeight: 48 }} disabled={busy}
+          onClick={() => { setError(""); setSheet({ slug: p.slug, method: "pix" }); }}>Escolher <ChevronRight size={15} /></button>
+      </article>; })}
+    </div>
+
+    {sheet && sPlan && <Dialog.Root open onOpenChange={(o) => { if (!o && !busy) setSheet(null); }}>
+      <Dialog.Portal><Dialog.Overlay className="co-overlay">
+        <Dialog.Content className="co-sheet" aria-busy={busy} style={{ "--plan-accent": accent(sheet.slug) } as CSSProperties}>
+          <Dialog.Close className="co-close" aria-label="Fechar" disabled={busy}>×</Dialog.Close>
+          {busy && <PaymentLight />}
+          <header className="co-head">
+            <span className="co-ico" aria-hidden="true">{(() => { const I = Icon(sheet.slug); return <I size={24} />; })()}</span>
+            <Dialog.Title>{sPlan.name}</Dialog.Title>
+            <Dialog.Description>{brl(sPlan.price_cents)} · pagamento único · {sPlan.prompts} prompts</Dialog.Description>
+          </header>
+          <ul className="co-block co-benefits">
+            {sPlan.features.slice(0, 5).map((f) => <li key={f}><CheckCircle2 size={15} aria-hidden="true" /><span>{f}</span></li>)}
+          </ul>
+          <div className="co-block co-methods" role="radiogroup" aria-label="Forma de pagamento">
+            {([["pix", "PIX", "Aprovação na hora pelo app do banco", QrCode], ["card", "Cartão de crédito", "Visa, Mastercard, Elo e outros", CreditCard]] as const).map(([key, label, hint, I]) =>
+              <button type="button" role="radio" key={key} aria-checked={sheet.method === key} disabled={busy} tabIndex={sheet.method === key ? 0 : -1}
+                className={sheet.method === key ? "co-method on" : "co-method"} onClick={() => setSheet({ ...sheet, method: key })}
+                onKeyDown={(e) => { if (["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) { e.preventDefault(); setSheet({ ...sheet, method: key === "pix" ? "card" : "pix" }); } }}>
+                <span className="co-radio" aria-hidden="true" /><I size={17} className="co-m-ico" aria-hidden="true" />
+                <span><strong>{label}</strong><small>{hint}</small></span>
+              </button>)}
+          </div>
+          {error && <p role="alert" className="alert alert-error">{error}</p>}
+          <button type="button" className="co-pay" disabled={busy} onClick={() => void pay()}>
+            {busy ? <Loader2 size={16} className="spin" aria-hidden="true" /> : null}
+            {busy ? "Abrindo pagamento seguro…" : `Pagar ${brl(sPlan.price_cents)}`}
+          </button>
+          <p className="co-note"><Lock size={11} aria-hidden="true" /> Pagamento seguro pela Stripe. Os créditos entram assim que o pagamento é confirmado.</p>
+        </Dialog.Content>
+      </Dialog.Overlay></Dialog.Portal>
+    </Dialog.Root>}
+  </div>;
+}
+

@@ -1,0 +1,57 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Loader2, Wand2 } from "lucide-react";
+import { toast } from "../ui/toast";
+
+type Init = { id?: string; title?: string; category?: string; summary?: string; body?: string; palette?: string[]; visibility?: string; available?: boolean; duration_s?: number | null };
+const TEMPLATE = JSON.stringify({
+  maquina_de_prompts: { versao: "1.0", estilo: "Nome do seu estilo", categoria: "Sua categoria" },
+  instrucoes_para_o_claude: ["Você é DIRETOR DE VÍDEO. Produza o vídeo descrito neste JSON 100% em código."],
+  briefing: { marca: "[MARCA]", publico: "[PUBLICO]", cta_palavra: "[CTA_PALAVRA]" },
+  formato: { resolucao: "1080x1920", fps: 30, duracao_alvo_s: 20, loudness: "-14 LUFS" },
+  direcao_de_arte: { conceito: "", paleta: [{ hex: "#101016", papel: "fundo" }], tipografia: { destaque: "", texto: "" } },
+  cenas: [{ n: 1, inicio_s: 0, fim_s: 2.5, funcao: "gancho", fala: "", visual: "", sfx: [] }],
+  narracao: { falas: [{ id: "f1", cena: 1, texto: "[excited] ..." }] },
+  trilha: { estilo: "", bpm: 110 },
+}, null, 2);
+
+export function PromptForm({ init, categories }: { init?: Init; categories: string[] }) {
+  const router = useRouter();
+  const [f, setF] = useState({ title: init?.title ?? "", category: init?.category ?? categories[0] ?? "Geral", summary: init?.summary ?? "", body: init?.body ?? "", visibility: init?.visibility ?? "community", available: init?.available ?? true, duration_s: init?.duration_s ?? 20, palette: (init?.palette?.length ? init.palette : ["#101016", "#ff6a1a", "#ffb13d", "#8b5cf6"]) });
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const jsonOk = (() => { if (!f.body.trim().startsWith("{")) return null; try { JSON.parse(f.body); return true; } catch { return false; } })();
+  async function save() {
+    setBusy(true); setErr("");
+    const r = await fetch(init?.id ? `/api/prompts/${init.id}` : "/api/prompts", { method: init?.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, duration_s: Number(f.duration_s) || null }) });
+    const d = await r.json(); setBusy(false);
+    if (!r.ok) { setErr(d.error ?? "Não deu certo."); return; }
+    toast(init?.id ? "Salvo!" : "Publicado!"); router.push(init?.id ? "/app/meus-prompts" : `/app/prompt/${d.slug}`); router.refresh();
+  }
+  return <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+    <div className="card card-pad flex flex-col gap-4">
+      <div><label className="label">Título</label><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ex.: Cardápio em neon com beat" maxLength={120} /></div>
+      <div><label className="label">Resumo (aparece no card)</label><input className="input" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} maxLength={400} placeholder="Cenário, movimento, para que serve" /></div>
+      <div>
+        <div className="flex items-center justify-between"><label className="label">JSON do vídeo (ou prompt em texto)</label>
+          {!f.body && <button className="btn btn-xs btn-glass" onClick={() => setF({ ...f, body: TEMPLATE })}><Wand2 size={12} /> Usar modelo</button>}</div>
+        <textarea className="textarea mono" style={{ minHeight: 420, fontSize: 12.5 }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} spellCheck={false} />
+        {jsonOk === false && <p className="hint" style={{ color: "#ffb3bf" }}>O JSON tem um erro de sintaxe. Você pode salvar mesmo assim, mas o Claude entende melhor um JSON válido.</p>}
+        {jsonOk && <p className="hint" style={{ color: "#9ff0c3" }}>JSON válido.</p>}
+      </div>
+    </div>
+    <div className="flex flex-col gap-4">
+      <div className="card card-pad flex flex-col gap-4">
+        <div><label className="label">Categoria</label><input className="input" list="cats" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} /><datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist></div>
+        <div><label className="label">Duração (s)</label><input className="input" type="number" min={3} max={600} value={f.duration_s ?? ""} onChange={(e) => setF({ ...f, duration_s: Number(e.target.value) })} /></div>
+        <div><label className="label">Paleta da capa</label><div className="flex gap-2">{f.palette.map((c, i) => <input key={i} type="color" value={c} onChange={(e) => { const p = [...f.palette]; p[i] = e.target.value; setF({ ...f, palette: p }); }} style={{ width: 44, height: 38, border: "1px solid var(--border)", borderRadius: 10, background: "transparent", padding: 2 }} />)}</div></div>
+        <label className="flex items-center justify-between gap-3" style={{ fontSize: 14 }}><span><strong>Publicar na comunidade</strong><span className="hint" style={{ display: "block", marginTop: 2 }}>Desligado = só você vê.</span></span>
+          <button type="button" role="switch" aria-checked={f.visibility === "community"} className="switch" onClick={() => setF({ ...f, visibility: f.visibility === "community" ? "private" : "community" })}><span /></button></label>
+        <label className="flex items-center justify-between gap-3" style={{ fontSize: 14, opacity: f.visibility === "community" ? 1 : .5 }}><span><strong>Disponível para pegar</strong><span className="hint" style={{ display: "block", marginTop: 2 }}>Outras pessoas podem copiar o JSON.</span></span>
+          <button type="button" role="switch" aria-checked={f.available} className="switch" disabled={f.visibility !== "community"} onClick={() => setF({ ...f, available: !f.available })}><span /></button></label>
+      </div>
+      {err && <p className="alert alert-error">{err}</p>}
+      <button className="btn btn-primary" style={{ minHeight: 50 }} disabled={busy || f.title.length < 3 || f.body.length < 20} onClick={save}>{busy && <Loader2 size={16} className="spin" />}{init?.id ? "Salvar alterações" : "Publicar prompt"}</button>
+    </div>
+  </div>;
+}
