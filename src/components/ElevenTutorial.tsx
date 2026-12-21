@@ -14,7 +14,7 @@ const STEPS = [
 export function ElevenTutorial({ trigger }: { trigger?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return <Dialog.Root open={open} onOpenChange={setOpen}>
-    <Dialog.Trigger asChild>{trigger ?? <button type="button" className="btn btn-ghost btn-sm"><KeyRound size={15} /> Clique aqui para ver como pegar a chave do ElevenLabs</button>}</Dialog.Trigger>
+    <Dialog.Trigger asChild>{trigger ?? <button type="button" className="btn btn-ghost btn-sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 36, paddingBlock: 8, maxWidth: "100%", textAlign: "left" }}><KeyRound size={15} style={{ flexShrink: 0 }} /> Clique aqui para ver como pegar a chave do ElevenLabs</button>}</Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="co-overlay">
         <Dialog.Content className="co-sheet" style={{ width: "min(520px,100%)", ["--plan-accent" as string]: "#22d3ee" }}>

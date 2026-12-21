@@ -236,3 +236,11 @@
 .l-flip { height: 300px; }
 .l-flip .face { padding: 26px; display: flex; flex-direction: column; }
 @media (max-width: 640px) { .fan { height: 380px; } .fan .ph { width: 140px; } .l-hero { min-height: 0; padding-top: 24px; } }
+/* Correções de responsividade */
+.grid > *, .flex > * { min-width: 0; }
+html, body { max-width: 100%; overflow-x: clip; }
+.l-title { font-size: clamp(42px, 6.6vw, 108px); line-height: .95; overflow-wrap: break-word; }
+.l-title .w { padding: 0 .1em .16em; margin: 0 -.1em -.16em; }
+@media (max-width: 640px) { .l-title { font-size: clamp(40px, 11.5vw, 56px); } }
+.l-hero .chip { max-width: 100%; white-space: normal; line-height: 1.35; }
+@media (max-width: 640px) { .fan { height: 340px; margin-top: -10px; } }
