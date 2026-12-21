@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Loader2, Wand2 } from "lucide-react";
 import { toast } from "../ui/toast";
 
-type Init = { id?: string; title?: string; category?: string; summary?: string; body?: string; palette?: string[]; visibility?: string; available?: boolean; duration_s?: number | null };
+type Init = { narration_mode?: "ready" | "custom"; id?: string; title?: string; category?: string; summary?: string; body?: string; palette?: string[]; visibility?: string; available?: boolean; duration_s?: number | null };
 const TEMPLATE = JSON.stringify({
   maquina_de_prompts: { versao: "1.0", estilo: "Nome do seu estilo", categoria: "Sua categoria" },
   instrucoes_para_o_claude: ["Você é DIRETOR DE VÍDEO. Produza o vídeo descrito neste JSON 100% em código."],
@@ -18,7 +18,7 @@ const TEMPLATE = JSON.stringify({
 
 export function PromptForm({ init, categories }: { init?: Init; categories: string[] }) {
   const router = useRouter();
-  const [f, setF] = useState({ title: init?.title ?? "", category: init?.category ?? categories[0] ?? "Geral", summary: init?.summary ?? "", body: init?.body ?? "", visibility: init?.visibility ?? "community", available: init?.available ?? true, duration_s: init?.duration_s ?? 20, palette: (init?.palette?.length ? init.palette : ["#101016", "#ff6a1a", "#ffb13d", "#8b5cf6"]) });
+  const [f, setF] = useState({ title: init?.title ?? "", category: init?.category ?? categories[0] ?? "Geral", summary: init?.summary ?? "", body: init?.body ?? "", visibility: init?.visibility ?? "community", available: init?.available ?? true, duration_s: init?.duration_s ?? 20, palette: (init?.palette?.length ? init.palette : ["#101016", "#ff6a1a", "#ffb13d", "#8b5cf6"]), narration_mode: init?.narration_mode ?? "custom" });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const jsonOk = (() => { if (!f.body.trim().startsWith("{")) return null; try { JSON.parse(f.body); return true; } catch { return false; } })();
   async function save() {
@@ -26,7 +26,7 @@ export function PromptForm({ init, categories }: { init?: Init; categories: stri
     const r = await fetch(init?.id ? `/api/prompts/${init.id}` : "/api/prompts", { method: init?.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, duration_s: Number(f.duration_s) || null }) });
     const d = await r.json(); setBusy(false);
     if (!r.ok) { setErr(d.error ?? "Não deu certo."); return; }
-    toast(init?.id ? "Salvo!" : "Publicado!"); router.push(init?.id ? "/app/meus-prompts" : `/app/prompt/${d.slug}`); router.refresh();
+    toast(init?.id ? "Salvo!" : "Publicado!"); router.push(init?.id ? "/app/meus-prompts?tab=criados" : `/app/prompt/${d.slug}?nova=1`); router.refresh();
   }
   return <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
     <div className="card card-pad flex flex-col gap-4">
@@ -49,6 +49,13 @@ export function PromptForm({ init, categories }: { init?: Init; categories: stri
           <button type="button" role="switch" aria-checked={f.visibility === "community"} className="switch" onClick={() => setF({ ...f, visibility: f.visibility === "community" ? "private" : "community" })}><span /></button></label>
         <label className="flex items-center justify-between gap-3" style={{ fontSize: 14, opacity: f.visibility === "community" ? 1 : .5 }}><span><strong>Disponível para pegar</strong><span className="hint" style={{ display: "block", marginTop: 2 }}>Outras pessoas podem copiar o JSON.</span></span>
           <button type="button" role="switch" aria-checked={f.available} className="switch" disabled={f.visibility !== "community"} onClick={() => setF({ ...f, available: !f.available })}><span /></button></label>
+      </div>
+      <div className="card card-pad flex flex-col gap-3">
+        <strong style={{ fontSize: 14 }}>Narração</strong>
+        {([["custom", "Personalizada", "Quem pegar gera no ElevenLabs com as falas do JSON ou baixa o roteiro .txt para gravar."], ["ready", "Pronta (.mp3)", "Depois de publicar, você envia o .mp3 (ou gera aqui) e quem pegar só baixa."]] as const).map(([k, t, d]) =>
+          <button key={k} type="button" onClick={() => setF({ ...f, narration_mode: k })} className={`co-method${f.narration_mode === k ? " on" : ""}`} style={{ border: `1px solid ${f.narration_mode === k ? "color-mix(in srgb, var(--accent) 50%, var(--border))" : "var(--border)"}`, borderRadius: 12 }}>
+            <span className="co-radio" /><span><strong>{t}</strong><small style={{ display: "block", lineHeight: 1.45 }}>{d}</small></span></button>)}
+        <p className="hint" style={{ margin: 0 }}>As falas ficam em <span className="mono">narracao.falas</span> no JSON. Você também pode editá-las depois na página de narração.</p>
       </div>
       {err && <p className="alert alert-error">{err}</p>}
       <button className="btn btn-primary" style={{ minHeight: 50 }} disabled={busy || f.title.length < 3 || f.body.length < 20} onClick={save}>{busy && <Loader2 size={16} className="spin" />}{init?.id ? "Salvar alterações" : "Publicar prompt"}</button>

@@ -9,7 +9,23 @@ export const PromptInput = z.object({
   visibility: z.enum(["private", "community"]).default("community"),
   available: z.boolean().default(true),
   duration_s: z.number().int().min(3).max(600).nullable().optional(),
+  narration_mode: z.enum(["ready", "custom"]).optional(),
 });
+
+export const FalaInput = z.object({ id: z.string().trim().min(1).max(20), texto: z.string().trim().min(1).max(2000), pausa_depois_s: z.number().min(0).max(10).optional() });
+export const NarrationInput = z.object({ falas: z.array(FalaInput).min(1).max(60), narration_mode: z.enum(["ready", "custom"]).optional() });
+
+/** Grava as falas dentro do JSON do vídeo (narracao.falas), preservando cena e o resto. */
+export function bodyWithFalas(body: string, falas: { id: string; texto: string; pausa_depois_s?: number }[]): string | null {
+  try {
+    const j = JSON.parse(body) as Record<string, unknown> & { narracao?: Record<string, unknown> & { falas?: unknown[] } };
+    const old = Array.isArray(j.narracao?.falas) ? j.narracao!.falas as Record<string, unknown>[] : [];
+    const byId = new Map(old.filter((o) => o && typeof o === "object").map((o) => [String(o.id), o]));
+    const next = falas.map((f) => ({ ...(byId.get(f.id) ?? {}), id: f.id, texto: f.texto, ...(f.pausa_depois_s !== undefined ? { pausa_depois_s: f.pausa_depois_s } : {}) }));
+    j.narracao = { ...(j.narracao ?? {}), falas: next };
+    return JSON.stringify(j, null, 2);
+  } catch { return null; }
+}
 
 export const PlanInput = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/),
@@ -40,14 +56,17 @@ export const AdminPromptInput = z.object({
   available: z.boolean().default(true),
   status: z.enum(["active", "hidden", "removed"]).default("active"),
   featured: z.boolean().default(false),
+  narration_mode: z.enum(["ready", "custom"]).optional(),
+  video_url: z.string().trim().max(500).nullable().optional(),
+  poster_url: z.string().trim().max(500).nullable().optional(),
 });
 
 export const ShowcaseInput = z.object({
   title: z.string().trim().min(2).max(80),
   style: z.string().trim().max(80).default(""),
   demo: z.string().trim().max(40).nullable().default(null),
-  video_url: z.string().trim().url().max(500).nullable().default(null),
-  poster_url: z.string().trim().url().max(500).nullable().default(null),
+  video_url: z.string().trim().max(500).refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "URL inválida").nullable().default(null),
+  poster_url: z.string().trim().max(500).refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "URL inválida").nullable().default(null),
   prompt_slug: z.string().trim().max(90).nullable().default(null),
   sort: z.number().int().min(0).max(999).default(0),
   active: z.boolean().default(true),

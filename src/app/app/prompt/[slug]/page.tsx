@@ -6,10 +6,12 @@ import { db } from "@/lib/db";
 import { canRead, getPromptBySlugOrId, hasUnlock } from "@/lib/prompts";
 import { Cover } from "@/components/ui/Cover";
 import { Comments, GrabButton, JsonPanel, OwnerActions, Rating, UnlockBox } from "@/components/prompts/PromptClient";
+import { NarrationPanel } from "@/components/prompts/NarrationPanel";
 
 type Spec = { cenas?: { funcao: string; inicio_s: number; fim_s: number; visual: string }[]; direcao_de_arte?: { paleta?: { hex: string; papel: string }[]; tipografia?: { destaque: string; texto: string } }; camera?: { movimento_base: string }; trilha?: { estilo: string; bpm: number }; narracao?: { voz?: { persona: string; tom: string } } };
 
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ nova?: string }> }) {
+  const { nova } = await searchParams;
   const u = await requireUser();
   const p = await getPromptBySlugOrId((await params).slug);
   if (!p || (p.status !== "active" && u.role !== "admin" && p.author_id !== u.id)) notFound();
@@ -26,7 +28,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     <Link href={community ? "/app/comunidade" : "/app/loja"} className="muted flex items-center gap-1.5" style={{ fontSize: 14 }}><ArrowLeft size={15} /> {community ? "Comunidade" : "Loja do acervo"}</Link>
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <div className="flex flex-col gap-4">
-        <Cover palette={p.palette} title={p.title} number={p.is_library ? p.number : null} demo={p.demo} />
+        {p.video_url ? <div className="vphone" style={{ maxWidth: 320 }}><div className="scr"><video src={p.video_url} poster={p.poster_url ?? undefined} controls playsInline loop style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div></div>
+          : <Cover palette={p.palette} title={p.title} number={p.is_library ? p.number : null} demo={p.demo} category={p.category} />}
         <div className="card card-pad flex flex-col gap-3" style={{ fontSize: 14 }}>
           <div className="flex flex-wrap gap-2"><span className="chip">{p.category}</span>{p.duration_s && <span className="chip"><Clock size={12} /> {p.duration_s}s</span>}<span className="chip">9:16 · 1080x1920</span></div>
           {community && <span className="flex items-center gap-2 muted"><User size={14} /> por {p.author?.name ?? "alguém da comunidade"}</span>}
@@ -54,6 +57,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             : p.is_library ? <div className="flex flex-col items-start gap-3"><p className="muted" style={{ margin: 0, fontSize: 14 }}>Libere este estilo para ver, copiar e baixar o JSON completo ({Math.round(p.body.length / 1024)} KB de direção: cenas, falas, efeitos, trilha, mixagem e render).</p><UnlockBox id={p.id} credits={u.credits} /></div>
             : <p className="muted" style={{ margin: 0 }}>O autor deixou este prompt indisponível.</p>}
         </section>
+        <NarrationPanel id={p.id} slug={p.slug} mode={p.narration_mode} hasAudio={!!p.narration_audio} falas={(p.narration as { falas?: unknown[] } | null)?.falas?.length ?? 0} owner={p.author_id === u.id || (u.role === "admin" && !!p.is_library)} access={access} fresh={!!nova && p.author_id === u.id} />
         {access && <section className="alert alert-info" style={{ fontSize: 14 }}><strong>Como usar:</strong> copie o JSON e cole no Claude. Se gerou a narração aqui, envie também o <span className="mono">narracao.mp3</span> e o <span className="mono">narracao_timings.json</span>: o Claude usa o seu áudio como relógio do vídeo e faz a mixagem.</section>}
         {community && <section className="card card-pad"><h2 style={{ fontSize: 17, margin: "0 0 16px" }}>Comentários</h2><Comments id={p.id} initial={(comments ?? []) as never} me={u.id} admin={u.role === "admin"} /></section>}
       </div>

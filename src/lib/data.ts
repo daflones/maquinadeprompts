@@ -6,8 +6,9 @@ export type PromptRow = {
   id: string; slug: string; number: number | null; title: string; category: string; tags: string[]; summary: string;
   palette: string[]; demo: string | null; duration_s: number | null; is_library: boolean; author_id: string | null;
   visibility: string; available: boolean; status: string; featured: boolean; rating_avg: number; rating_count: number; grabs: number; created_at: string;
+  narration_mode: "ready" | "custom"; narration_audio: string | null; video_url: string | null; poster_url: string | null;
 };
-export const PROMPT_LIST_COLS = "id,slug,number,title,category,tags,summary,palette,demo,duration_s,is_library,author_id,visibility,available,status,featured,rating_avg,rating_count,grabs,created_at";
+export const PROMPT_LIST_COLS = "id,slug,number,title,category,tags,summary,palette,demo,duration_s,is_library,author_id,visibility,available,status,featured,rating_avg,rating_count,grabs,created_at,narration_mode,narration_audio,video_url,poster_url";
 
 export async function getPlans(all = false): Promise<Plan[]> {
   let q = db().from("mp_plans").select("*").order("sort");
@@ -42,3 +43,8 @@ export async function libraryCategories(): Promise<{ category: string; n: number
   for (const r of data ?? []) m.set(r.category, (m.get(r.category) ?? 0) + 1);
   return [...m].map(([category, n]) => ({ category, n }));
 }
+
+export const PAGE_SIZE = 24;
+export function pageOf(v: string | undefined) { const n = Number(v); return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1; }
+/** Limpa o texto de busca para usar em filtros ilike / or do PostgREST. */
+export function searchTerm(q: string | undefined) { return (q ?? "").replace(/[%,()*\\]/g, " ").trim().slice(0, 60); }

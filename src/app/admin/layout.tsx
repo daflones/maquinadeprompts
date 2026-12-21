@@ -1,4 +1,5 @@
-import { Sidebar } from "@/components/app/Sidebar";
+import { AppShell } from "@/components/app/AppShell";
+import { DepthBackground } from "@/components/fx/DepthBackground";
 import { ToastHost } from "@/components/ui/toast";
 import { requireAdmin } from "@/lib/auth";
 
@@ -7,9 +8,9 @@ export const metadata = { title: { default: "Admin", template: "%s · Admin · M
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const u = await requireAdmin();
-  return <div className="shell">
-    <Sidebar user={u} admin />
-    <main className="main">{children}</main>
+  return <>
+    <DepthBackground variant="app" particles={30} />
+    <AppShell user={u} admin>{children}</AppShell>
     <ToastHost />
-  </div>;
+  </>;
 }

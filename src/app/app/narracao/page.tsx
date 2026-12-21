@@ -1,25 +1,26 @@
 import { requireUser } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { NarrationStudio } from "@/components/app/NarrationStudio";
+import { canRead, getPromptBySlugOrId } from "@/lib/prompts";
+import { NarrationStudio, type Source } from "@/components/app/NarrationStudio";
 
 export const metadata = { title: "Narração ElevenLabs" };
-
-type Row = { id: string; slug: string; title: string; narration: unknown };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const u = await requireUser();
   const { p } = await searchParams;
-  const { data } = await db().from("mp_unlocks")
-    .select("created_at,p:mp_prompts(id,slug,title,narration,status)")
-    .eq("user_id", u.id).order("created_at", { ascending: false });
-  const seen = new Set<string>();
-  const sources = (data ?? [])
-    .map((r) => r.p as unknown as (Row & { status: string }) | null)
-    .filter((x): x is Row & { status: string } => !!x && x.status !== "removed" && !seen.has(x.id) && !!seen.add(x.id))
-    .map(({ id, slug, title, narration }) => ({ id, slug, title, narration: narration as never }));
-  return <div className="flex flex-col gap-6">
-    <header><h1 className="page-title">Narração ElevenLabs</h1>
-      <p className="page-sub">Escolha a voz, ouça a prévia e gere o .mp3 com os tempos de cada palavra. Depois envie o .mp3, o arquivo de tempos e o JSON ao Claude: ele mixa tudo no vídeo.</p></header>
-    <NarrationStudio sources={sources} initial={p && sources.some((s) => s.slug === p) ? p : null} hasKey={!!u.eleven_key_hint} />
+  let initial: Source | null = null;
+  if (p) {
+    const row = await getPromptBySlugOrId(p);
+    if (row && await canRead(u, row)) {
+      const n = row.narration as { falas?: unknown[] } | null;
+      initial = { id: row.id, slug: row.slug, title: row.title, category: row.category, number: row.number, origin: row.is_library ? "acervo" : row.author_id === u.id ? "meus" : "comunidade", mine: row.author_id === u.id || (u.role === "admin" && row.is_library), narration: row.narration as Source["narration"], falas: n?.falas?.length ?? 0, ready: !!row.narration_audio, palette: row.palette };
+    }
+  }
+  return <div className="flex flex-col gap-5">
+    <header className="hero-card">
+      <span className="eyebrow">Estúdio de voz</span>
+      <h1 className="page-title" style={{ marginTop: 10 }}>Narração <span className="serif grad-text" style={{ fontStyle: "italic", fontWeight: 400 }}>ElevenLabs</span></h1>
+      <p className="page-sub" style={{ maxWidth: 720 }}>Escolha um prompt (do acervo, da comunidade ou criado por você) e as falas entram sozinhas. Troque pelo que quiser, escolha a voz ouvindo a prévia e gere o .mp3 com o tempo de cada palavra. Se o prompt é seu, salve as falas nele ou use o áudio como narração pronta.</p>
+    </header>
+    <NarrationStudio initial={initial} hasKey={!!u.eleven_key_hint} />
   </div>;
 }

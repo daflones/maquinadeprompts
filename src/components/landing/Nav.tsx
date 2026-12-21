@@ -26,7 +26,7 @@ export function Nav({ logged }: { logged: boolean }) {
           <Link href="/cadastro" className="btn btn-primary btn-sm">Começar agora</Link>
         </>}
       </div>
-      <button className="icon-btn md:hidden" aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button>
+      <div className="md:hidden"><button className="icon-btn" aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button></div>
     </div>
     {open && <div className="md:hidden container-x" style={{ paddingBottom: 18 }}>
       <div className="flex flex-col gap-1">
