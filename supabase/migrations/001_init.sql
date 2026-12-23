@@ -211,10 +211,10 @@ grant execute on function mp_mark_paid(text) to service_role;
 grant execute on function mp_rate(uuid, uuid, int) to service_role;
 
 insert into mp_plans (slug, name, price_cents, prompts, badge, description, features, featured, sort) values
-  ('starter', 'Starter', 1000, 20, null, 'Para testar a Máquina e criar seus primeiros vídeos.',
+  ('starter', 'Starter', 1900, 20, null, 'Para testar a Máquina e criar seus primeiros vídeos.',
    '["20 prompts à sua escolha no acervo","Narração com sua chave ElevenLabs","Acesso à comunidade","Atualizações dos prompts liberados"]'::jsonb, false, 1),
-  ('pro', 'Pro', 1900, 100, 'Mais escolhido', 'Para quem produz vídeo toda semana para si ou para clientes.',
+  ('pro', 'Pro', 3900, 100, 'Mais escolhido', 'Para quem produz vídeo toda semana para si ou para clientes.',
    '["100 prompts à sua escolha no acervo","Narração com sua chave ElevenLabs","Publicar e pegar prompts da comunidade","Atualizações dos prompts liberados","Melhor custo por prompt"]'::jsonb, true, 2),
-  ('acervo', 'Acervo completo', 2900, 200, 'Tudo liberado', 'O acervo inteiro: 200 estilos de vídeo diferentes.',
+  ('acervo', 'Acervo completo', 4900, 200, 'Tudo liberado', 'O acervo inteiro: 200 estilos de vídeo diferentes.',
    '["Os 200 prompts do acervo","Narração com sua chave ElevenLabs","Publicar e pegar prompts da comunidade","Libere qualquer estilo, quando quiser","Menor preço por prompt"]'::jsonb, false, 3)
 on conflict (slug) do nothing;
