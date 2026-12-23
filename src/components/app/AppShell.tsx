@@ -7,7 +7,7 @@ import {
   LogOut, Menu, MessagesSquare, Plus, PlusCircle, Search, Settings, Shield, ShoppingBag, Unlock, Sparkles, Store, User, Users, Compass, CornerDownLeft,
 } from "lucide-react";
 import { LogoMark } from "../ui/Logo";
-import { initials } from "@/lib/format";
+import { Avatar } from "../ui/Avatar";
 
 type Item = { href: string; label: string; icon: typeof Home; hint?: string };
 type Group = { title: string; items: Item[] };
@@ -36,7 +36,7 @@ const ADMIN: Group[] = [
   { title: "App", items: [{ href: "/app", label: "Voltar ao app", icon: LayoutGrid }] },
 ];
 
-type U = { name: string; email: string; full_access: boolean; avatar_hue: number; role: string; eleven_key_hint?: string | null };
+type U = { name: string; email: string; full_access: boolean; avatar_hue: number; avatar_url: string | null; role: string; eleven_key_hint?: string | null };
 
 export function AppShell({ user, admin, children }: { user: U; admin?: boolean; children: ReactNode }) {
   const path = usePathname();
@@ -56,7 +56,7 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
   const current = all.filter((i) => active(i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   function toggle() { const v = !collapsed; setCollapsed(v); localStorage.setItem("mq_side", v ? "1" : "0"); }
   async function logout() { await fetch("/api/auth/logout", { method: "POST" }); router.replace("/"); router.refresh(); }
-  const avatar = (s = 34) => <span style={{ width: s, height: s, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: s * .36, fontWeight: 700, background: `linear-gradient(135deg, hsl(${user.avatar_hue} 75% 55%), hsl(${(user.avatar_hue + 40) % 360} 70% 40%))`, boxShadow: "0 0 0 2px rgba(255,255,255,.08)" }}>{initials(user.name, user.email)}</span>;
+  const avatar = (s = 34) => <Avatar user={user} size={s} />;
   const open = user.full_access;
   const plan = (style: React.CSSProperties) => open ? <span className="chip chip-ok" style={style}><Unlock size={13} /> Acesso total</span>
     : <Link href="/app/planos" className="chip chip-accent" style={style}><Sparkles size={13} /> Liberar tudo</Link>;

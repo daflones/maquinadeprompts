@@ -12,8 +12,8 @@ export const POST = handle(async (req: Request) => {
   const p = Body.safeParse(body);
   if (!p.success) return reply({ error: "Confira nome, e-mail e senha (mínimo 8 caracteres)." }, 400);
   const { name, email, password } = p.data;
-  const { data: exists } = await db().from("mp_users").select("id").eq("email", email).maybeSingle();
-  if (exists) return reply({ error: "Esse e-mail já tem conta. Entre com sua senha." }, 409);
+  const { data: exists } = await db().from("mp_users").select("id,password_hash").eq("email", email).maybeSingle();
+  if (exists) return reply({ error: exists.password_hash ? "Esse e-mail já tem conta. Entre com sua senha." : "Esse e-mail já tem conta. Entre com o Google." }, 409);
   const { data, error } = await db().from("mp_users").insert({
     name, email, password_hash: await hashPassword(password), role: isAdminEmail(email) ? "admin" : "user", last_login_at: new Date().toISOString(),
   }).select("id,role").single();

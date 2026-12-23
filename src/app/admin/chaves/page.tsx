@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { db, getSetting } from "@/lib/db";
+import { googleClientId } from "@/lib/google";
 import { appUrl } from "@/lib/stripe";
 import { dateBR } from "@/lib/format";
 import { getRouting, isConfigured } from "@/lib/gateways";
@@ -26,6 +27,7 @@ export default async function Page() {
     ["STRIPE_SECRET_KEY", !!process.env.STRIPE_SECRET_KEY || !!stripe.secret_hint, "Pagamentos (servidor ou painel)"],
     ["STRIPE_WEBHOOK_SECRET", !!process.env.STRIPE_WEBHOOK_SECRET || !!stripe.webhook_hint, "Opcional: confirma PIX tardio"],
     ["NEXT_PUBLIC_APP_URL", !!process.env.NEXT_PUBLIC_APP_URL, appUrl()],
+    ["GOOGLE_CLIENT_ID", !!(await googleClientId()), "Login com Google (servidor ou mp_settings.google)"],
     ["ADMIN_EMAILS", !!process.env.ADMIN_EMAILS, "Quem vira admin ao entrar"],
   ];
   return <div className="flex flex-col gap-6" style={{ maxWidth: 1000 }}>
