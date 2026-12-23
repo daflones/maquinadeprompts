@@ -15,7 +15,8 @@ export const POST = handle(async (req: Request) => {
   if (p.data.name) patch.name = p.data.name;
   if (p.data.password) {
     const { data } = await db().from("mp_users").select("password_hash").eq("id", u.id).single();
-    if (!data || !(await verifyPassword(p.data.current ?? "", data.password_hash))) return reply({ error: "Senha atual incorreta." }, 400);
+    // Conta criada pelo Google ainda não tem senha: a primeira não pede a atual.
+    if (!data || (data.password_hash && !(await verifyPassword(p.data.current ?? "", data.password_hash)))) return reply({ error: "Senha atual incorreta." }, 400);
     patch.password_hash = await hashPassword(p.data.password);
   }
   if (Object.keys(patch).length) await db().from("mp_users").update(patch).eq("id", u.id);

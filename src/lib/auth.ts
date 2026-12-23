@@ -15,7 +15,8 @@ export async function hashPassword(password: string) {
   return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
-export async function verifyPassword(password: string, stored: string) {
+export async function verifyPassword(password: string, stored: string | null) {
+  if (!stored) return false;
   const [alg, s, h] = stored.split("$");
   if (alg !== "scrypt" || !s || !h) return false;
   const expected = Buffer.from(h, "base64");
@@ -43,7 +44,7 @@ export async function clearSession() {
 
 export type User = {
   id: string; email: string; name: string; role: "user" | "admin"; full_access: boolean;
-  banned: boolean; eleven_key_hint: string | null; avatar_hue: number; created_at: string; onboarded_at: string | null;
+  banned: boolean; eleven_key_hint: string | null; avatar_hue: number; avatar_url: string | null; created_at: string; onboarded_at: string | null;
 };
 
 export async function currentUser(): Promise<User | null> {
@@ -52,10 +53,13 @@ export async function currentUser(): Promise<User | null> {
   try {
     const { payload } = await jwtVerify(token, secret());
     const { data } = await db().from("mp_users")
-      .select("id,email,name,role,full_access,banned,eleven_key_hint,avatar_hue,created_at,onboarded_at")
+      .select("id,email,name,role,full_access,banned,eleven_key_hint,avatar_hue,avatar_url,created_at,onboarded_at,sessions_from")
       .eq("id", payload.sub as string).maybeSingle();
     if (!data || data.banned) return null;
-    return data as User;
+    const { sessions_from, ...user } = data;
+    // iat vem em segundos inteiros
+    if (sessions_from && (payload.iat ?? 0) < Math.floor(Date.parse(sessions_from) / 1000)) return null;
+    return user as User;
   } catch { return null; }
 }
 

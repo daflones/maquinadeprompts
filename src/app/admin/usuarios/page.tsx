@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { dateBR, initials } from "@/lib/format";
+import { dateBR } from "@/lib/format";
+import { Avatar } from "@/components/ui/Avatar";
 import { UserActions } from "@/components/admin/UserRow";
 
 export const metadata = { title: "Usuários" };
@@ -12,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const me = await requireAdmin();
   const { q = "", f = "", p = "1" } = await searchParams;
   const page = Math.max(1, Number(p) || 1);
-  let query = db().from("mp_users").select("id,email,name,role,full_access,banned,eleven_key_hint,avatar_hue,created_at,last_login_at", { count: "exact" })
+  let query = db().from("mp_users").select("id,email,name,role,full_access,banned,eleven_key_hint,avatar_hue,avatar_url,created_at,last_login_at", { count: "exact" })
     .order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
   const term = q.trim().replace(/[%,()]/g, "");
   if (term) query = query.or(`email.ilike.%${term}%,name.ilike.%${term}%`);
@@ -42,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     <div className="table-wrap"><table className="table">
       <thead><tr><th>Conta</th><th>Acesso</th><th>Coleção</th><th>Gastou</th><th>ElevenLabs</th><th>Desde</th><th>Último acesso</th><th></th></tr></thead>
       <tbody>{(data ?? []).map((u) => <tr key={u.id}>
-        <td><div className="flex items-center gap-2.5"><span style={{ width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, background: `hsl(${u.avatar_hue} 70% 45%)`, color: "#fff", flexShrink: 0 }}>{initials(u.name, u.email)}</span>
+        <td><div className="flex items-center gap-2.5"><Avatar user={u} size={30} />
           <span><strong style={{ color: "var(--white)", fontWeight: 500 }}>{u.name || "Sem nome"}</strong>{u.role === "admin" && <span className="chip chip-violet" style={{ fontSize: 10.5, marginLeft: 6, padding: "1px 7px" }}>admin</span>}{u.banned && <span className="chip chip-danger" style={{ fontSize: 10.5, marginLeft: 6, padding: "1px 7px" }}>bloqueado</span>}<br /><span className="muted" style={{ fontSize: 12 }}>{u.email}</span></span></div></td>
         <td>{u.full_access ? <span className="chip chip-ok" style={{ fontSize: 11 }}>total</span> : <span className="muted">—</span>}</td><td>{owned.get(u.id) ?? 0}</td><td>{((spent.get(u.id) ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td>
         <td>{u.eleven_key_hint ? <span className="chip chip-ok" style={{ fontSize: 11, fontFamily: "var(--font-mono)" }}>{u.eleven_key_hint}</span> : <span className="muted">—</span>}</td>
