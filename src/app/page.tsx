@@ -88,7 +88,7 @@ export default async function Home() {
   const hero = [base[1] ?? base[0], base[0], base[2] ?? base[0]];
   const planHref = (slug: string) => user ? `/app/planos?plano=${slug}` : `/cadastro?plano=${slug}`;
   const rowA = featured.slice(0, 20), rowB = featured.slice(20, 40);
-  const minPrice = plans[0]?.price_cents ?? 1000;
+  const minPrice = plans[0]?.price_cents ?? 1900;
 
   return <main style={{ position: "relative", overflowX: "clip" }}>
     <Intro kind="landing" />
