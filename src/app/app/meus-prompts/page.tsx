@@ -56,8 +56,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     </div>
     {list.length === 0 ? <div className="card empty"><span className="ring">{tab[0] === "criados" ? <PenLine size={28} /> : tab[0] === "comunidade" ? <Users size={28} /> : <Gift size={28} />}</span>
       <strong>{q ? "Nada encontrado." : tab[0] === "criados" ? "Você ainda não criou nenhum prompt." : tab[0] === "comunidade" ? "Você ainda não pegou nada da comunidade." : "Sua coleção está vazia."}</strong>
-      <p className="muted" style={{ margin: 0, fontSize: 14 }}>{tab[0] === "criados" ? "Publique seu primeiro JSON de vídeo e compartilhe (ou deixe só para você)." : "Libere o acervo inteiro com um pagamento só ou pegue de graça na comunidade."}</p>
-      <Link href={tab[0] === "criados" ? "/app/criar" : tab[0] === "comunidade" ? "/app/comunidade" : "/app/loja"} className="btn btn-primary btn-sm">{tab[0] === "criados" ? "Criar prompt" : tab[0] === "comunidade" ? "Abrir a comunidade" : "Abrir o acervo"}</Link></div>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>{tab[0] === "criados" ? "Publique seu primeiro JSON de vídeo e compartilhe (ou deixe só para você)." : "Um pagamento só libera o acervo inteiro e a comunidade."}</p>
+      <Link href={tab[0] === "criados" ? "/app/criar" : tab[0] === "comunidade" ? "/app/comunidade" : all ? "/app/loja" : "/app/planos"} className="btn btn-primary btn-sm">{tab[0] === "criados" ? "Criar prompt" : tab[0] === "comunidade" ? "Abrir a comunidade" : all ? "Abrir o acervo" : "Liberar acesso"}</Link></div>
       : <div className="pgrid">{list.map((p) => { const s = src.get(p.id) ?? "purchase"; return <PromptCard key={p.id} p={p} owned origin={ORIGIN[s]} actions={s === "author" ? <OwnerQuick id={p.id} slug={p.slug} visibility={p.visibility} /> : undefined} />; })}</div>}
     <Pager page={page} pages={pages} base="/app/meus-prompts" params={{ tab: sp.tab, vis: sp.vis, q: sp.q }} />
   </div>;

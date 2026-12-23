@@ -117,7 +117,7 @@ export function Onboarding({ name, access, hasKey, videos, styles, plano, replay
           {step === 7 && <div style={{ textAlign: "center" }}>
             <motion.div initial={{ scale: .3, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 160, damping: 12 }} style={{ display: "inline-grid" }}><LogoMark size={76} /></motion.div>
             <h1 style={{ marginTop: 22 }}>Pronto{first ? `, ${first}` : ""}.<br /><span className="serif grad-text" style={{ fontStyle: "italic", fontWeight: 400 }}>A máquina é sua.</span></h1>
-            <p className="lead">{access ? "O acervo inteiro já está liberado. Escolha o primeiro estilo e cole no Claude hoje mesmo." : "Seu painel já está ligado. Libere todos os prompts com um pagamento só, ou comece pela comunidade, que é de graça."}</p>
+            <p className="lead">{access ? "O acervo inteiro já está liberado. Escolha o primeiro estilo e cole no Claude hoje mesmo." : "Seu painel já está ligado. Com um pagamento só você libera todos os prompts e a comunidade."}</p>
             <div className="grid gap-3 sm:grid-cols-3" style={{ marginTop: 28, textAlign: "left" }}>
               {[[access ? Store : Sparkles, access ? "Escolher meu primeiro estilo" : "Liberar todos os prompts", access ? "/app/loja" : plano ? `/app/planos?plano=${encodeURIComponent(plano)}` : "/app/planos"],
                 [Users, "Explorar a comunidade", "/app/comunidade"],

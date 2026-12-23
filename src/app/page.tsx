@@ -266,7 +266,7 @@ export default async function Home() {
         <div style={{ textAlign: "center" }}>
           <Reveal><span className="eyebrow"><Zap size={14} /> Preços</span></Reveal>
           <Reveal delay={60}><h2 className="section-title">Pague uma vez.<br /><span className="serif grad-text" style={{ fontStyle: "italic" }}>Use para sempre.</span></h2></Reveal>
-          <Reveal delay={120}><p className="section-sub" style={{ marginInline: "auto" }}>Um preço só, com todos os prompts liberados. Sem assinatura e sem limite de uso. Cartão ou PIX.</p></Reveal>
+          <Reveal delay={120}><p className="section-sub" style={{ marginInline: "auto" }}>Um preço só, com todos os prompts e a comunidade liberados. Sem assinatura e sem limite de uso. Cartão ou PIX.</p></Reveal>
         </div>
         <div className={solo ? "grid gap-5" : "grid gap-5 md:grid-cols-3"} style={{ marginTop: 56, alignItems: "stretch", ...(solo ? { maxWidth: 480, marginInline: "auto" } : {}) }}>
           {plans.map((p, i) => <Reveal key={p.id} delay={i * 90} style={{ height: "100%" }}>
@@ -299,7 +299,7 @@ export default async function Home() {
             ["Posso trocar as falas pelas da minha marca?", "Pode. No estúdio de narração você escolhe qualquer prompt seu, edita as falas e salva no próprio prompt. Se gravou por fora, também dá para atualizar as falas e subir o seu .mp3."],
             ["Os moldes são meus para sempre?", "Sim. Você paga uma vez e todos os moldes do acervo ficam liberados na sua conta para copiar e baixar quando quiser. Não tem mensalidade nem limite."],
             ["Posso usar nos vídeos dos meus clientes?", "Pode. Os JSONs são roteiros de direção: o vídeo final é seu. Só não revenda os JSONs em si."],
-            ["Como funciona a comunidade?", "Qualquer pessoa com conta pode publicar seus JSONs, marcando se a narração vem pronta ou é personalizada. Quem gostar pega de graça para a coleção, baixa o JSON e o .mp3, avalia e comenta."],
+            ["Como funciona a comunidade?", "Ela vem junto no acesso total, sem custo extra. Você publica seus JSONs, marcando se a narração vem pronta ou é personalizada. Quem gostar pega para a coleção, baixa o JSON e o .mp3, avalia e comenta."],
             ["Quais formas de pagamento?", "PIX, com QR Code e copia e cola na própria página, e cartão de crédito, em uma página segura de pagamento. Assim que o pagamento é confirmado, todos os prompts são liberados na sua conta."],
           ].map(([q, a]) => <details key={q}><summary>{q}<Plus size={20} /></summary><p>{a}</p></details>)}
         </div>

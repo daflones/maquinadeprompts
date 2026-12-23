@@ -1,12 +1,13 @@
 import { apiUser } from "@/lib/auth";
 import { db, audit } from "@/lib/db";
 import { fail, handle } from "@/lib/api";
+import { COMMUNITY_LOCKED, hasLibrary } from "@/lib/prompts";
 import { PromptInput, narrationFromBody } from "@/lib/schemas";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 async function owned(id: string, userId: string, admin: boolean) {
-  const { data } = await db().from("mp_prompts").select("id,author_id,is_library,narration_audio").eq("id", id).maybeSingle();
+  const { data } = await db().from("mp_prompts").select("id,author_id,is_library,visibility,narration_audio").eq("id", id).maybeSingle();
   if (!data) return null;
   if (!admin && data.author_id !== userId) return null;
   return data;
@@ -19,6 +20,7 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
   if (!row) return fail("Sem permissão.", 403);
   const p = PromptInput.partial().safeParse(await req.json());
   if (!p.success) return fail("Dados inválidos.");
+  if (p.data.visibility === "community" && row.visibility !== "community" && !hasLibrary(u)) return fail(COMMUNITY_LOCKED, 402);
   if (p.data.narration_mode === "ready" && !row.narration_audio) delete p.data.narration_mode;
   await db().from("mp_prompts").update({ ...p.data, ...(p.data.body ? { narration: narrationFromBody(p.data.body) } : {}), updated_at: new Date().toISOString() }).eq("id", id);
   await audit(u.id, "prompt.update", id);
