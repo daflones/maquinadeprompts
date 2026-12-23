@@ -5,17 +5,15 @@ import { getMcCharge } from "./mercosulpay";
 import { stripe, type StripeSession } from "./stripe";
 
 export type OrderStatus = "pending" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
-type Order = { id: string; user_id: string; provider: string; provider_ref: string; method: string; status: OrderStatus; amount_cents: number; credits: number; plan_name: string };
+type Order = { id: string; user_id: string; provider: string; provider_ref: string; method: string; status: OrderStatus; amount_cents: number; plan_name: string };
 
 const cents = (reais: number) => Math.round(Number(reais) * 100);
 
-/** Tira os créditos de um pedido pago que foi estornado ou contestado. Só age uma vez por pedido. */
+/** Estorno ou contestação: marca o pedido e tira o acesso, a não ser que haja outro pedido pago. Só age uma vez por pedido. */
 export async function refundOrder(id: string): Promise<boolean> {
-  const { data: o } = await db().from("mp_orders").update({ status: "refunded" }).eq("id", id).eq("status", "paid").select("user_id,credits").maybeSingle();
-  if (!o) return false;
-  const { data: u } = await db().from("mp_users").select("credits").eq("id", o.user_id).maybeSingle();
-  if (u) await db().from("mp_users").update({ credits: Math.max(0, u.credits - o.credits) }).eq("id", o.user_id);
-  return true;
+  const { data, error } = await db().rpc("mp_refund", { p_order: id });
+  if (error) throw error;
+  return data === "ok";
 }
 
 /* A MercosulPay aceita 120 chamadas por minuto na chave inteira. A tela aberta consulta cada cobrança
@@ -68,7 +66,7 @@ export async function syncOrder(ref: string, fromGateway = false): Promise<{ sta
   if (!fromGateway && order.provider === "mercosulpay" && !mayAsk(ref)) return { status: order.status, order };
   try {
     const now = await askGateway(order);
-    if (now === "paid" && order.status !== "paid") await db().rpc("mp_mark_paid", { p_ref: ref });
+    if (now === "paid" && order.status !== "paid") { const { error } = await db().rpc("mp_mark_paid", { p_ref: ref }); if (error) throw error; }
     else if (now === "refunded" && order.status === "paid") await refundOrder(order.id);
     else if ((now === "expired" || now === "refunded") && order.status === "pending") await db().from("mp_orders").update({ status: now }).eq("id", order.id).eq("status", "pending");
     else return { status: order.status, order };

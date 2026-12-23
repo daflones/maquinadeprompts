@@ -20,9 +20,9 @@ export default async function Page() {
     count("mp_users"), count("mp_users", (q) => q.gte("created_at", since7)), count("mp_users", (q) => q.not("eleven_key_hint", "is", null)),
     count("mp_prompts", (q) => q.eq("is_library", true).neq("status", "removed")),
     count("mp_prompts", (q) => q.eq("is_library", false).eq("visibility", "community").neq("status", "removed")),
-    count("mp_unlocks"), count("mp_narrations"), count("mp_orders", (q) => q.eq("status", "pending")),
+    count("mp_users", (q) => q.eq("full_access", true)), count("mp_narrations"), count("mp_orders", (q) => q.eq("status", "pending")),
     db().from("mp_orders").select("user_id,amount_cents,paid_at,method").eq("status", "paid").limit(10000),
-    db().from("mp_users").select("id,name,email,created_at,credits").order("created_at", { ascending: false }).limit(6),
+    db().from("mp_users").select("id,name,email,created_at").order("created_at", { ascending: false }).limit(6),
     db().from("mp_orders").select("id,plan_name,amount_cents,status,method,created_at,u:mp_users(email)").order("created_at", { ascending: false }).limit(6),
   ]);
   const paid = paidRes.data ?? [];
@@ -39,7 +39,7 @@ export default async function Page() {
     ["Pedidos pendentes", String(pending), ShoppingCart, "PIX aguardando ou checkout aberto"],
     ["Prompts no acervo", String(library), Library],
     ["Prompts da comunidade", String(community), Layers],
-    ["Estilos liberados", unlocks.toLocaleString("pt-BR"), Unlock],
+    ["Contas com acesso total", unlocks.toLocaleString("pt-BR"), Unlock],
     ["Narrações geradas", narrations.toLocaleString("pt-BR"), AudioLines, `${keys} contas com chave ElevenLabs`],
   ];
   return <div className="flex flex-col gap-6">

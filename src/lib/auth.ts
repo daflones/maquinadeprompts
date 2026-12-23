@@ -42,7 +42,7 @@ export async function clearSession() {
 }
 
 export type User = {
-  id: string; email: string; name: string; role: "user" | "admin"; credits: number;
+  id: string; email: string; name: string; role: "user" | "admin"; full_access: boolean;
   banned: boolean; eleven_key_hint: string | null; avatar_hue: number; created_at: string; onboarded_at: string | null;
 };
 
@@ -52,7 +52,7 @@ export async function currentUser(): Promise<User | null> {
   try {
     const { payload } = await jwtVerify(token, secret());
     const { data } = await db().from("mp_users")
-      .select("id,email,name,role,credits,banned,eleven_key_hint,avatar_hue,created_at,onboarded_at")
+      .select("id,email,name,role,full_access,banned,eleven_key_hint,avatar_hue,created_at,onboarded_at")
       .eq("id", payload.sub as string).maybeSingle();
     if (!data || data.banned) return null;
     return data as User;

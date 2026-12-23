@@ -88,7 +88,8 @@ export default async function Home() {
   const hero = [base[1] ?? base[0], base[0], base[2] ?? base[0]];
   const planHref = (slug: string) => user ? `/app/planos?plano=${slug}` : `/cadastro?plano=${slug}`;
   const rowA = featured.slice(0, 20), rowB = featured.slice(20, 40);
-  const minPrice = plans[0]?.price_cents ?? 1900;
+  const price = brlNum(plans[0]?.price_cents ?? 2900);
+  const solo = plans.length < 2;
 
   return <main style={{ position: "relative", overflowX: "clip" }}>
     <Intro kind="landing" />
@@ -123,7 +124,7 @@ export default async function Home() {
           <div><strong><CountUp to={total} /></strong><span className="muted" style={{ fontSize: 13 }}>estilos de vídeo no acervo</span></div>
           <div><strong><CountUp to={cats.length || 20} /></strong><span className="muted" style={{ fontSize: 13 }}>categorias, do cardápio ao trailer</span></div>
           <div><strong>1080×1920</strong><span className="muted" style={{ fontSize: 13 }}>vertical, pronto para Reels e TikTok</span></div>
-          <div><strong>R$ {brlNum(Math.round(minPrice / (plans[0]?.prompts || 20)))}</strong><span className="muted" style={{ fontSize: 13 }}>por estilo, no menor pacote</span></div>
+          <div><strong>R$ {price}</strong><span className="muted" style={{ fontSize: 13 }}>uma vez só, com tudo liberado</span></div>
         </div></Reveal>
       </div>
     </section>
@@ -172,7 +173,7 @@ export default async function Home() {
         <Reveal delay={60}><h2 className="section-title">Você dirige.<br /><span className="serif muted" style={{ fontStyle: "italic" }}>O Claude executa.</span></h2></Reveal>
         <div style={{ marginTop: 50 }}>
           <StickySteps steps={[
-            { tag: "01 · ESCOLHA", title: "Escolha um molde do acervo", text: "Cada estilo é um vídeo completo, já roteirizado: cenas, câmera, legenda, trilha e efeitos. Você libera com créditos e ele fica seu para sempre.", stage: <div className="grid grid-cols-3 gap-3" style={{ padding: 22 }}>{featured.slice(0, 6).map((p) => <Cover key={p.id} palette={p.palette} title={p.title} number={p.number} category={p.category} small />)}</div> },
+            { tag: "01 · ESCOLHA", title: "Escolha um molde do acervo", text: "Cada estilo é um vídeo completo, já roteirizado: cenas, câmera, legenda, trilha e efeitos. Um pagamento só libera todos.", stage: <div className="grid grid-cols-3 gap-3" style={{ padding: 22 }}>{featured.slice(0, 6).map((p) => <Cover key={p.id} palette={p.palette} title={p.title} number={p.number} category={p.category} small />)}</div> },
             { tag: "02 · VOZ", title: "Narração pronta ou do seu jeito", text: "Pegue o .mp3 que já vem com o molde, gere no ElevenLabs com as falas carregadas escolhendo a voz, ou baixe o roteiro .txt com pausas e personagem e grave você mesmo.", stage: <div style={{ padding: 28, display: "grid", gap: 16 }}>
               <div className="flex items-center gap-3"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#22d3ee" }}><AudioLines size={18} /></span><div><strong>Carioca animada</strong><div className="muted" style={{ fontSize: 12.5 }}>eleven v4 · estabilidade 0,4</div></div></div>
               <div className="wave">{Array.from({ length: 48 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 12) * .08}s`, height: `${30 + Math.abs(Math.sin(i * .7)) * 70}%` }} />)}</div>
@@ -265,19 +266,19 @@ export default async function Home() {
         <div style={{ textAlign: "center" }}>
           <Reveal><span className="eyebrow"><Zap size={14} /> Preços</span></Reveal>
           <Reveal delay={60}><h2 className="section-title">Pague uma vez.<br /><span className="serif grad-text" style={{ fontStyle: "italic" }}>Use para sempre.</span></h2></Reveal>
-          <Reveal delay={120}><p className="section-sub" style={{ marginInline: "auto" }}>Sem assinatura. Cada pacote vira créditos para liberar os moldes que você quiser. Cartão ou PIX.</p></Reveal>
+          <Reveal delay={120}><p className="section-sub" style={{ marginInline: "auto" }}>Um preço só, com todos os prompts liberados. Sem assinatura e sem limite de uso. Cartão ou PIX.</p></Reveal>
         </div>
-        <div className="grid gap-5 md:grid-cols-3" style={{ marginTop: 56, alignItems: "stretch" }}>
+        <div className={solo ? "grid gap-5" : "grid gap-5 md:grid-cols-3"} style={{ marginTop: 56, alignItems: "stretch", ...(solo ? { maxWidth: 480, marginInline: "auto" } : {}) }}>
           {plans.map((p, i) => <Reveal key={p.id} delay={i * 90} style={{ height: "100%" }}>
-            <article className={`price-card${p.featured ? " feat" : ""}`} style={{ ["--plan-accent" as string]: PLAN_ACCENT[i] ?? "#ff6a1a", height: "100%" }}>
+            <article className={`price-card${p.featured ? " feat" : ""}`} style={{ ["--plan-accent" as string]: solo ? "#ff6a1a" : PLAN_ACCENT[i] ?? "#ff6a1a", height: "100%" }}>
               <div>
                 {p.badge && <span className="plan-flag">{p.badge}</span>}
                 <div className="flex items-center gap-3"><span className="plan-icon">{i === 2 ? <Crown size={21} /> : i === 1 ? <Sparkles size={21} /> : <Zap size={21} />}</span><h3 style={{ fontSize: 22, margin: 0 }}>{p.name}</h3></div>
                 <div className="plan-price"><span>R$</span><strong>{brlNum(p.price_cents)}</strong><span style={{ fontSize: 13, color: "var(--muted)" }}>pagamento único</span></div>
-                <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--fg2)" }}><strong style={{ color: "var(--white)" }}>{p.prompts} moldes</strong> · R$ {brlNum(Math.round(p.price_cents / p.prompts))} cada</p>
+                <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--fg2)" }}><strong style={{ color: "var(--white)" }}>Todos os {total} moldes</strong> do acervo</p>
                 <p className="muted" style={{ fontSize: 14, lineHeight: 1.6, margin: "14px 0 0" }}>{p.description}</p>
                 <ul className="plan-features">{p.features.map((f) => <li key={f}><Check size={15} />{f}</li>)}</ul>
-                <Link href={planHref(p.slug)} className={`btn ${p.featured ? "btn-primary" : "btn-glass"}`} style={{ marginTop: "auto", minHeight: 50 }}>Escolher {p.name} <ArrowRight size={16} /></Link>
+                <Link href={planHref(p.slug)} className={`btn ${p.featured ? "btn-primary" : "btn-glass"}`} style={{ marginTop: "auto", minHeight: 50 }}>Liberar todos os prompts <ArrowRight size={16} /></Link>
               </div>
             </article>
           </Reveal>)}
@@ -296,10 +297,10 @@ export default async function Home() {
             ["Funciona em qual Claude?", "No Claude com execução de código (claude.ai com ferramentas de código ou Claude Code). O JSON descreve um pipeline padrão: HTML desenhado quadro a quadro, Playwright para capturar e FFmpeg para juntar o áudio."],
             ["Qual a diferença entre narração pronta e personalizada?", "Na pronta, o molde já vem com o .mp3 gravado: você baixa e manda junto com o JSON. Na personalizada, você gera a voz no nosso estúdio com a sua chave do ElevenLabs, ou baixa o roteiro .txt com personagem, tom e pausas e grava do seu jeito."],
             ["Posso trocar as falas pelas da minha marca?", "Pode. No estúdio de narração você escolhe qualquer prompt seu, edita as falas e salva no próprio prompt. Se gravou por fora, também dá para atualizar as falas e subir o seu .mp3."],
-            ["Os moldes são meus para sempre?", "Sim. O pagamento é único. Cada crédito libera um molde do acervo, que fica na sua conta para copiar e baixar quando quiser."],
+            ["Os moldes são meus para sempre?", "Sim. Você paga uma vez e todos os moldes do acervo ficam liberados na sua conta para copiar e baixar quando quiser. Não tem mensalidade nem limite."],
             ["Posso usar nos vídeos dos meus clientes?", "Pode. Os JSONs são roteiros de direção: o vídeo final é seu. Só não revenda os JSONs em si."],
             ["Como funciona a comunidade?", "Qualquer pessoa com conta pode publicar seus JSONs, marcando se a narração vem pronta ou é personalizada. Quem gostar pega de graça para a coleção, baixa o JSON e o .mp3, avalia e comenta."],
-            ["Quais formas de pagamento?", "PIX, com QR Code e copia e cola na própria página, e cartão de crédito, em uma página segura de pagamento. Assim que o pagamento é confirmado, os créditos entram na sua conta."],
+            ["Quais formas de pagamento?", "PIX, com QR Code e copia e cola na própria página, e cartão de crédito, em uma página segura de pagamento. Assim que o pagamento é confirmado, todos os prompts são liberados na sua conta."],
           ].map(([q, a]) => <details key={q}><summary>{q}<Plus size={20} /></summary><p>{a}</p></details>)}
         </div>
       </div>
@@ -313,9 +314,9 @@ export default async function Home() {
           <div className="grid items-center gap-10 md:grid-cols-[1.3fr_.7fr]" style={{ position: "relative" }}>
             <div>
               <h2 className="section-title" style={{ fontSize: "clamp(36px,5.2vw,68px)", marginTop: 0 }}>Seu próximo vídeo<br /><span className="serif grad-text" style={{ fontStyle: "italic" }}>começa com um JSON.</span></h2>
-              <p className="section-sub">Escolha um pacote, libere seus moldes e cole no Claude hoje mesmo.</p>
+              <p className="section-sub">Pague R$ {price} uma vez, libere todos os moldes e cole no Claude hoje mesmo.</p>
               <div className="flex flex-wrap gap-3" style={{ marginTop: 30 }}>
-                <a href="#precos" className="btn btn-primary" style={{ minHeight: 52, padding: "0 28px" }}>Ver pacotes <ArrowRight size={17} /></a>
+                <a href="#precos" className="btn btn-primary" style={{ minHeight: 52, padding: "0 28px" }}>Quero acesso total <ArrowRight size={17} /></a>
                 <Link href={user ? "/app" : "/cadastro"} className="btn btn-glass" style={{ minHeight: 52, padding: "0 24px" }}>{user ? "Abrir meu painel" : "Criar conta grátis"}</Link>
               </div>
             </div>

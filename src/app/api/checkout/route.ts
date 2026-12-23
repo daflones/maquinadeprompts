@@ -6,7 +6,7 @@ import { createCardCheckout, createMpPix } from "@/lib/mercadopago";
 import { createMcPix } from "@/lib/mercosulpay";
 import { appUrl, stripe, type StripeSession } from "@/lib/stripe";
 
-type Charge = { orderId: string; amountCents: number; title: string; email: string; prompts: number };
+type Charge = { orderId: string; amountCents: number; title: string; email: string };
 type Created = { ref: string; checkoutUrl?: string; pix?: { code: string; image: string | null } };
 
 async function create(gateway: Gateway, method: Method, c: Charge): Promise<Created> {
@@ -27,7 +27,7 @@ async function stripeCheckout(method: Method, c: Charge): Promise<Created> {
     "line_items[0][price_data][currency]": "brl",
     "line_items[0][price_data][unit_amount]": String(c.amountCents),
     "line_items[0][price_data][product_data][name]": c.title,
-    "line_items[0][price_data][product_data][description]": `${c.prompts} créditos para liberar estilos de vídeo no acervo.`,
+    "line_items[0][price_data][product_data][description]": "Acesso a todos os prompts de vídeo do acervo. Pagamento único.",
     "allowed_payment_method_types[0]": method,
     success_url: `${base}/app/planos?checkout=sucesso&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/app/planos?checkout=cancelado`,
@@ -50,24 +50,25 @@ export const POST = handle(async (req: Request) => {
   const u = await apiUser(); if (u instanceof Response) return u;
   if (!rateLimit(`co:${u.id}`, 10, 10 * 60_000)) return fail("Muitas tentativas de pagamento. Espere alguns minutos.", 429);
   const { planSlug, method } = await req.json() as { planSlug?: string; method?: string };
+  if (u.full_access) return fail("Você já tem acesso a todos os prompts. Não precisa pagar de novo.", 409);
   if (method !== "card" && method !== "pix") return fail("Escolha cartão ou PIX.");
   const { data: plan } = await db().from("mp_plans").select("*").eq("slug", planSlug ?? "").eq("active", true).maybeSingle();
-  if (!plan) return fail("Pacote não encontrado.", 404);
+  if (!plan) return fail("Plano não encontrado. Atualize a página.", 404);
   const gateways = await gatewaysFor(method);
   if (!gateways.length) return fail("Pagamentos ainda não configurados. Fale com o suporte.", 503);
 
   const { data: order, error } = await db().from("mp_orders").insert({
-    user_id: u.id, plan_id: plan.id, plan_name: plan.name, amount_cents: plan.price_cents, credits: plan.prompts, method, provider: gateways[0],
+    user_id: u.id, plan_id: plan.id, plan_name: plan.name, amount_cents: plan.price_cents, method, provider: gateways[0],
   }).select("id").single();
   if (error) throw error;
 
-  const charge: Charge = { orderId: order.id, amountCents: plan.price_cents, title: `Máquina de Prompts · ${plan.name} (${plan.prompts} prompts)`, email: u.email, prompts: plan.prompts };
+  const charge: Charge = { orderId: order.id, amountCents: plan.price_cents, title: `Máquina de Prompts · ${plan.name}`, email: u.email };
   for (const gateway of gateways) {
     let made: Created;
     try { made = await create(gateway, method, charge); }
     catch (e) { console.error(`[checkout] ${gateway}`, e); continue; }
     const { error: saveError } = await db().from("mp_orders").update({ provider: gateway, provider_ref: made.ref }).eq("id", order.id);
-    if (saveError) throw saveError; // sem a referência salva o pagamento não seria creditado
+    if (saveError) throw saveError; // sem a referência salva o pagamento não liberaria o acesso
     await audit(u.id, "checkout.create", order.id, { plan: plan.slug, method, gateway });
     return Response.json({ checkoutUrl: made.checkoutUrl, pix: made.pix, reference: made.ref });
   }

@@ -15,7 +15,7 @@ export function PromptCard({ p, owned, href, footer, origin, actions }: { p: Pro
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className={`pill-mode ${p.narration_mode === "ready" ? "ready" : "custom"}`} title={p.narration_mode === "ready" ? "Vem com narração pronta (.mp3)" : "Narração personalizada: gere no ElevenLabs ou grave com o roteiro"}>
           {p.narration_mode === "ready" ? <><AudioLines size={11} /> narração pronta</> : <><User size={11} /> personalizada</>}</span>
-        {owned ? <span className="chip chip-ok" style={{ fontSize: 11, padding: "3px 8px" }}><Unlock size={11} /> {origin ?? "liberado"}</span> : p.is_library ? <span className="chip" style={{ fontSize: 11, padding: "3px 8px" }}><Lock size={11} /> 1 crédito</span> : origin ? <span className="chip" style={{ fontSize: 11, padding: "3px 8px" }}>{origin}</span> : null}
+        {owned ? <span className="chip chip-ok" style={{ fontSize: 11, padding: "3px 8px" }}><Unlock size={11} /> {origin ?? "liberado"}</span> : p.is_library ? <span className="chip" style={{ fontSize: 11, padding: "3px 8px" }}><Lock size={11} /> bloqueado</span> : origin ? <span className="chip" style={{ fontSize: 11, padding: "3px 8px" }}>{origin}</span> : null}
       </div>
       <p style={{ margin: 0, fontSize: 13, color: "var(--fg2)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.summary}</p>
       <div className="flex items-center gap-3 muted" style={{ fontSize: 12, marginTop: "auto" }}>

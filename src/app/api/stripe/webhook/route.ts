@@ -5,7 +5,7 @@ import { stripe, verifyStripeSignature, webhookSecret } from "@/lib/stripe";
 type StripeObject = { id: string; metadata?: Record<string, string>; payment_intent?: string | null; refunded?: boolean };
 
 /* O retorno do checkout já confirma o pagamento consultando a Stripe. Este endpoint confirma também
-   o PIX pago depois que a pessoa fechou a página, e tira os créditos em estorno ou contestação. */
+   o PIX pago depois que a pessoa fechou a página, e tira o acesso em estorno ou contestação. */
 export async function POST(req: Request) {
   const secret = await webhookSecret();
   const payload = await req.text();

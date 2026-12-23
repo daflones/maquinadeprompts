@@ -251,7 +251,7 @@ function SourcePicker({ onPick, onClose }: { onPick: (s: PickItem) => void; onCl
       </div>
       <div className="cmdk-list" style={{ maxHeight: "52vh", borderTop: "1px solid var(--border)" }}>
         {!data && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 54, margin: 6 }} />)}
-        {data && data.items.length === 0 && <p className="muted" style={{ textAlign: "center", padding: 24, fontSize: 14 }}>Nada aqui. Libere estilos na loja, pegue na comunidade ou crie o seu.</p>}
+        {data && data.items.length === 0 && <p className="muted" style={{ textAlign: "center", padding: 24, fontSize: 14 }}>Nada aqui. Libere o acervo, pegue na comunidade ou crie o seu.</p>}
         {data?.items.map((s) => <div key={s.id} className="cmdk-item" onClick={() => onPick(s)} style={{ gap: 12 }}>
           <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, background: `linear-gradient(135deg, ${s.palette[1] ?? "#ff6a1a"}, ${s.palette[3] ?? "#8b5cf6"})` }} />
           <span style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block", color: "var(--white)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.number ? `MQ-${String(s.number).padStart(3, "0")} · ` : ""}{s.title}</strong><span className="muted" style={{ fontSize: 12 }}>{s.origin === "acervo" ? "Acervo" : s.origin === "meus" ? "Criado por você" : "Comunidade"} · {s.falas} falas</span></span>

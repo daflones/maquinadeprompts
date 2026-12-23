@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AudioLines, Copy, Download, Loader2, Pencil, Plus, Star, Trash2, Unlock } from "lucide-react";
+import { AudioLines, Copy, Download, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { copyText, toast } from "../ui/toast";
 import { dateTimeBR, initials } from "@/lib/format";
 
@@ -16,19 +16,6 @@ export function JsonPanel({ id, slug, body }: { id: string; slug: string; body: 
     </div>
     <pre className="code-block">{pretty}</pre>
   </div>;
-}
-
-export function UnlockBox({ id, credits }: { id: string; credits: number }) {
-  const router = useRouter(); const [busy, setBusy] = useState(false);
-  async function go() {
-    if (credits <= 0) { router.push("/app/planos"); return; }
-    setBusy(true);
-    const r = await fetch("/api/prompts/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    const d = await r.json(); setBusy(false);
-    if (!r.ok) { toast(d.error ?? "Não deu certo."); return; }
-    toast("Liberado!"); router.refresh();
-  }
-  return <button className="btn btn-primary" onClick={go} disabled={busy}>{busy ? <Loader2 size={16} className="spin" /> : <Unlock size={16} />}{credits > 0 ? `Liberar por 1 crédito (você tem ${credits})` : "Comprar créditos"}</button>;
 }
 
 export function GrabButton({ id, has }: { id: string; has: boolean }) {

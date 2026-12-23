@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AudioLines, BarChart3, ChevronsLeft, ChevronsRight, Coins, CreditCard, Home, Image as ImageIcon, KeyRound, Layers, LayoutGrid, Library, LockKeyhole,
-  LogOut, Menu, MessagesSquare, Plus, PlusCircle, Search, Settings, Shield, ShoppingBag, Sparkles, Store, User, Users, Compass, CornerDownLeft,
+  LogOut, Menu, MessagesSquare, Plus, PlusCircle, Search, Settings, Shield, ShoppingBag, Unlock, Sparkles, Store, User, Users, Compass, CornerDownLeft,
 } from "lucide-react";
 import { LogoMark } from "../ui/Logo";
 import { initials } from "@/lib/format";
@@ -14,14 +14,14 @@ type Group = { title: string; items: Item[] };
 const USER: Group[] = [
   { title: "Criar", items: [
     { href: "/app", label: "Início", icon: Home, hint: "painel" },
-    { href: "/app/loja", label: "Loja do acervo", icon: Store, hint: "200 estilos" },
+    { href: "/app/loja", label: "Acervo", icon: Store, hint: "todos os estilos" },
     { href: "/app/comunidade", label: "Comunidade", icon: Users, hint: "prompts de outros criadores" },
     { href: "/app/criar", label: "Criar prompt", icon: PlusCircle, hint: "publicar um JSON" },
     { href: "/app/narracao", label: "Narração ElevenLabs", icon: AudioLines, hint: "gerar .mp3 com tempos" },
   ] },
   { title: "Biblioteca", items: [{ href: "/app/meus-prompts", label: "Meus prompts", icon: Layers, hint: "acervo, comunidade e criados" }] },
   { title: "Conta", items: [
-    { href: "/app/planos", label: "Comprar créditos", icon: ShoppingBag },
+    { href: "/app/planos", label: "Acesso total", icon: ShoppingBag, hint: "plano e compras" },
     { href: "/app/perfil", label: "Perfil e chave", icon: User, hint: "chave ElevenLabs" },
   ] },
 ];
@@ -36,7 +36,7 @@ const ADMIN: Group[] = [
   { title: "App", items: [{ href: "/app", label: "Voltar ao app", icon: LayoutGrid }] },
 ];
 
-type U = { name: string; email: string; credits: number; avatar_hue: number; role: string; eleven_key_hint?: string | null };
+type U = { name: string; email: string; full_access: boolean; avatar_hue: number; role: string; eleven_key_hint?: string | null };
 
 export function AppShell({ user, admin, children }: { user: U; admin?: boolean; children: ReactNode }) {
   const path = usePathname();
@@ -57,7 +57,9 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
   function toggle() { const v = !collapsed; setCollapsed(v); localStorage.setItem("mq_side", v ? "1" : "0"); }
   async function logout() { await fetch("/api/auth/logout", { method: "POST" }); router.replace("/"); router.refresh(); }
   const avatar = (s = 34) => <span style={{ width: s, height: s, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: s * .36, fontWeight: 700, background: `linear-gradient(135deg, hsl(${user.avatar_hue} 75% 55%), hsl(${(user.avatar_hue + 40) % 360} 70% 40%))`, boxShadow: "0 0 0 2px rgba(255,255,255,.08)" }}>{initials(user.name, user.email)}</span>;
-  const pct = Math.min(100, (user.credits / Math.max(20, user.credits)) * 100);
+  const open = user.full_access;
+  const plan = (style: React.CSSProperties) => open ? <span className="chip chip-ok" style={style}><Unlock size={13} /> Acesso total</span>
+    : <Link href="/app/planos" className="chip chip-accent" style={style}><Sparkles size={13} /> Liberar tudo</Link>;
 
   return <div className="shell2" data-collapsed={collapsed}>
     {/* ---------- Desktop: barra lateral ---------- */}
@@ -66,11 +68,9 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
         <Link href={admin ? "/admin" : "/app"} className="flex items-center gap-2.5"><LogoMark size={32} /><span className="brand-name">Máquina<span className="muted" style={{ fontWeight: 400 }}> de Prompts</span></span></Link>
         <button className="icon-btn" onClick={toggle} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} title={collapsed ? "Expandir" : "Recolher"} style={{ width: 30, height: 30 }}>{collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}</button>
       </div>
-      {!admin && <Link href="/app/planos" className="credit">
-        <div className="flex items-center justify-between"><small className="muted" style={{ fontSize: 11.5 }}>Créditos</small><span className="chip chip-accent" style={{ fontSize: 10.5, padding: "2px 8px" }}><Plus size={10} /> comprar</span></div>
-        <strong className="count">{user.credits}</strong>
-        <div className="bar"><i style={{ width: `${pct}%` }} /></div>
-        <small className="muted" style={{ fontSize: 11, display: "block", marginTop: 7 }}>1 crédito libera 1 estilo do acervo</small>
+      {!admin && <Link href={open ? "/app/loja" : "/app/planos"} className="credit">
+        <strong style={{ fontSize: 16, letterSpacing: "-.02em", display: "flex", alignItems: "center", gap: 8 }}>{open ? <Unlock size={15} /> : <Sparkles size={15} />}{open ? "Acesso total" : "Libere todos os prompts"}</strong>
+        <small className="muted" style={{ fontSize: 11.5, display: "block", marginTop: 6 }}>{open ? "O acervo inteiro é seu." : "Um pagamento só, sem mensalidade."}</small>
       </Link>}
       {groups.map((g) => <nav key={g.title} className="flex flex-col gap-0.5" aria-label={g.title}>
         <div className="sec">{g.title}</div>
@@ -95,7 +95,7 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
           <button className="search" onClick={() => setCmd(true)}><Search size={15} /><span style={{ flex: 1, textAlign: "left" }}>Buscar estilos, páginas, ações…</span><kbd>Ctrl K</kbd></button>
         </div>
         {!admin && <Link href="/app/criar" className="btn btn-glass btn-sm"><Plus size={14} /> Novo prompt</Link>}
-        {!admin && <Link href="/app/planos" className="chip chip-accent" style={{ height: 34, padding: "0 12px" }}><Sparkles size={13} /> {user.credits} créditos</Link>}
+        {!admin && plan({ height: 34, padding: "0 12px" })}
         <Link href={admin ? "/admin" : "/app/perfil"} aria-label="Perfil">{avatar(34)}</Link>
       </header>
 
@@ -104,7 +104,7 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
         <Link href={admin ? "/admin" : "/app"} className="flex items-center gap-2"><LogoMark size={30} /><strong style={{ fontSize: 15, letterSpacing: "-.02em" }}>{current?.label ?? "Máquina"}</strong></Link>
         <div className="flex items-center gap-2">
           <button className="icon-btn" onClick={() => setCmd(true)} aria-label="Buscar"><Search size={17} /></button>
-          {!admin && <Link href="/app/planos" className="chip chip-accent" style={{ height: 34 }}><Sparkles size={13} /> {user.credits}</Link>}
+          {!admin && !open && plan({ height: 34 })}
         </div>
       </header>
 
@@ -114,7 +114,7 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
     {/* ---------- Celular: barra de baixo ---------- */}
     {!admin ? <nav className="bnav" aria-label="Navegação">
       <Link href="/app" className={path === "/app" ? "on" : ""}><Home size={20} />Início</Link>
-      <Link href="/app/loja" className={active("/app/loja") ? "on" : ""}><Store size={20} />Loja</Link>
+      <Link href="/app/loja" className={active("/app/loja") ? "on" : ""}><Store size={20} />Acervo</Link>
       <Link href="/app/criar" aria-label="Criar prompt"><span className="fab"><Plus size={24} /></span></Link>
       <Link href="/app/meus-prompts" className={active("/app/meus-prompts") ? "on" : ""}><Layers size={20} />Meus</Link>
       <button onClick={() => setSheet(true)} className={sheet ? "on" : ""}><Menu size={20} />Mais</button>
@@ -126,7 +126,7 @@ export function AppShell({ user, admin, children }: { user: U; admin?: boolean; 
     </nav>}
     {sheet && <><div className="sheet-bg" onClick={() => setSheet(false)} /><div className="sheet" role="dialog" aria-label="Menu">
       <div className="grab" />
-      <div className="flex items-center gap-3" style={{ padding: "4px 10px 14px" }}>{avatar(44)}<div style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block" }}>{user.name}</strong><small className="muted">{user.email}</small></div>{!admin && <span className="chip chip-accent"><Sparkles size={12} /> {user.credits}</span>}</div>
+      <div className="flex items-center gap-3" style={{ padding: "4px 10px 14px" }}>{avatar(44)}<div style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block" }}>{user.name}</strong><small className="muted">{user.email}</small></div>{!admin && plan({})}</div>
       {groups.map((g) => <div key={g.title}><div className="side-sec" style={{ padding: "10px 10px 4px" }}>{g.title}</div>
         {g.items.map((it) => <Link key={it.href} href={it.href} className={`lnk${active(it.href) ? " on" : ""}`}><it.icon size={19} />{it.label}</Link>)}</div>)}
       <button className="lnk" onClick={logout} style={{ width: "100%", background: "none", border: 0, color: "#ffb3bf" }}><LogOut size={19} /> Sair</button>
@@ -141,7 +141,7 @@ function Command({ items, onClose }: { items: Item[]; onClose: () => void }) {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     const base: { label: string; hint?: string; href: string; icon: typeof Home }[] = items.filter((it) => !s || `${it.label} ${it.hint ?? ""}`.toLowerCase().includes(s)).map((it) => ({ label: it.label, hint: it.hint, href: it.href, icon: it.icon }));
-    if (s) base.push({ label: `Buscar “${q.trim()}” na loja`, href: `/app/loja?q=${encodeURIComponent(q.trim())}`, icon: Store }, { label: `Buscar “${q.trim()}” na comunidade`, href: `/app/comunidade?q=${encodeURIComponent(q.trim())}`, icon: Users });
+    if (s) base.push({ label: `Buscar “${q.trim()}” no acervo`, href: `/app/loja?q=${encodeURIComponent(q.trim())}`, icon: Store }, { label: `Buscar “${q.trim()}” na comunidade`, href: `/app/comunidade?q=${encodeURIComponent(q.trim())}`, icon: Users });
     else base.push({ label: "Rever o tour de boas-vindas", href: "/boas-vindas?rever=1", icon: Compass });
     return base;
   }, [q, items]);

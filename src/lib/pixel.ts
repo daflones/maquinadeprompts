@@ -15,5 +15,5 @@ export function track(event: "CompleteRegistration" | "InitiateCheckout" | "Purc
 export function trackPurchase(ref: string, amountCents: number, planName: string | null) {
   const key = `mq:px:${ref}`;
   try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { /* modo privado: o eventID ainda evita repetição */ }
-  track("Purchase", { value: amountCents / 100, currency: "BRL", content_name: planName ?? "Pacote", content_type: "product" }, ref);
+  track("Purchase", { value: amountCents / 100, currency: "BRL", content_name: planName ?? "Acesso total", content_type: "product" }, ref);
 }
