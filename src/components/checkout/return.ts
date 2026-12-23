@@ -21,3 +21,21 @@ export function returnState(status: string | null, cancelled: boolean): ReturnSt
   if ((cancelled && status === "pending") || status === "cancelled") return "cancelled";
   return "checking";
 }
+
+/* PIX aberto na própria página: guardado para continuar de onde parou se o celular recarregar a aba
+   enquanto a pessoa paga no app do banco. */
+const PIX_KEY = "mq:pix:v1";
+const PIX_MAX_AGE = 60 * 60 * 1000;
+export type PixAttempt = { ref: string; code: string; image: string | null; slug: string; started: number };
+export function savePix(p: PixAttempt) { try { sessionStorage.setItem(PIX_KEY, JSON.stringify(p)); } catch { /* */ } }
+export function readPix(): PixAttempt | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PIX_KEY) ?? "null") as PixAttempt | null;
+    return p && Date.now() - p.started < PIX_MAX_AGE ? p : null;
+  } catch { return null; }
+}
+export function clearPix() { try { sessionStorage.removeItem(PIX_KEY); } catch { /* */ } }
+/** Abre o recibo animado (CheckoutReturn) sem sair da página. */
+export function showReceipt(ref: string, selection: CheckoutSelection) {
+  window.dispatchEvent(new CustomEvent("mq:payment-receipt", { detail: { ref, selection } }));
+}

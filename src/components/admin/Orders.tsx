@@ -7,7 +7,7 @@ export function OrderActions({ id, status, provider }: { id: string; status: str
   const { call } = useAdmin();
   const url = `/api/admin/orders/${id}`;
   return <div className="flex flex-wrap justify-end gap-1.5">
-    {status === "pending" && provider === "stripe" && <button className="btn btn-glass btn-xs" onClick={() => call("PATCH", url, { action: "sync" }, "Consultado na Stripe")}>Consultar Stripe</button>}
+    {status === "pending" && provider !== "manual" && <button className="btn btn-glass btn-xs" onClick={() => call("PATCH", url, { action: "sync" }, "Consultado no gateway")}>Consultar</button>}
     {status !== "paid" && status !== "refunded" && <ConfirmBtn className="btn btn-glass btn-xs" ask="Marcar pago?" onConfirm={() => call("PATCH", url, { action: "mark_paid" }, "Marcado como pago")}>Marcar pago</ConfirmBtn>}
     {status === "pending" && <ConfirmBtn onConfirm={() => call("PATCH", url, { action: "cancel" }, "Cancelado")}>Cancelar</ConfirmBtn>}
     {status === "paid" && <ConfirmBtn ask="Tirar créditos?" onConfirm={() => call("PATCH", url, { action: "refund" }, "Marcado como estornado")}>Estornar</ConfirmBtn>}

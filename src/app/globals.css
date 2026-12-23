@@ -232,6 +232,12 @@ button { font: inherit; color: inherit; }
 .co-pay:hover:not(:disabled)::after { transform: translateX(80%); transition: transform .72s var(--glide); }
 .co-pay:disabled { opacity: .8; cursor: default; }
 .co-note { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 11px; margin: 0; }
+.co-pix { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; animation: sk-lift .38s both; }
+.co-pix img { width: 190px; height: 190px; padding: 10px; border-radius: 18px; background: #fff; box-shadow: 0 12px 36px color-mix(in srgb, var(--plan-accent, var(--accent)) 22%, transparent); }
+.co-pix p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--fg2); }
+.co-pix-code { width: 100%; resize: none; padding: 11px 13px; border-radius: 13px; border: 1px solid var(--border); background: color-mix(in srgb, var(--ink) 55%, transparent); color: var(--fg2); font: 11.5px/1.5 var(--font-mono, monospace); word-break: break-all; }
+.co-pix-other { border: 0; background: transparent; color: var(--muted); font-size: 12.5px; text-decoration: underline; cursor: pointer; padding: 6px; }
+.co-pix-other:hover { color: var(--white); }
 .co-receipt { width: 100%; border: 1px solid var(--border); border-radius: 15px; background: color-mix(in srgb, var(--ink) 55%, transparent); padding: 4px 16px; margin-top: 4px; }
 .co-receipt > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
 .co-receipt > div:last-child { border-bottom: 0; }

@@ -12,7 +12,7 @@ Os dados sensíveis são cifrados com **AES-256-GCM**, que é o padrão de merca
 
 | Prefixo | O que é | Chave |
 |---|---|---|
-| `mq1.` | Valor guardado no banco (chaves ElevenLabs dos usuários, chave Stripe salva no painel, chave privada ECDH do servidor) | HKDF da `MQ_MASTER_KEY` + propósito |
+| `mq1.` | Valor guardado no banco (chaves ElevenLabs dos usuários, chaves dos gateways de pagamento salvas no painel, chave privada ECDH do servidor) | HKDF da `MQ_MASTER_KEY` + propósito |
 | `mq1e.` | Pedido do navegador para a API (login, cadastro, salvar chave ElevenLabs, gerar narração, conta, segredos do admin, laboratório) | ECDH P-256 entre o navegador e o servidor |
 | `mq1r.` | Resposta da API para esse pedido | a mesma chave da sessão ECDH |
 
