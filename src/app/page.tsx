@@ -30,6 +30,27 @@ const FALLBACK = [
   { title: "terra.", style: "Identidade de marca", video_url: "/showcase/v_brand.mp4", poster_url: "/showcase/v_brand.jpg" },
 ];
 
+const AD_VIDEO = { src: "/showcase/v_eu-nao-existo.mp4", poster: "/showcase/v_eu-nao-existo.jpg", title: "Eu não existo", style: "Personagem que troca de mundo" };
+
+const AD_JSON = `{
+  "maquina_de_prompts": { "estilo": "Personagem que troca de mundo" },
+  "formato": { "tela": "1080x1920", "fps": 30, "duracao_s": 41 },
+  "personagem": { "traco": "contorno grosso", "boca": "segue a voz" },
+  "cenas": [
+    { "n": 1, "funcao": "gancho", "cenario": "cidade",
+      "fala": "Eu não existo.", "camera": "aproxima 12%",
+      "som": "chuva + estalo" },
+    { "n": 2, "funcao": "queda", "cenario": "vazio",
+      "camera": "cai junto", "som": "vento" },
+    { "n": 3, "funcao": "prova", "cenario": "deserto",
+      "camera": "chicote", "som": "impacto grave" },
+    { "n": 4, "funcao": "explica", "cenario": "maquina",
+      "camera": "entra no portal", "som": "engrenagem" }
+  ],
+  "legendas": { "por_vez": 2, "cor": "#ff7a1a" },
+  "mixagem": { "volume": -14 }
+}`;
+
 const JSON_TEXT = `{
   "maquina_de_prompts": { "id": "MQ-201", "estilo": "Explodido de Ingredientes" },
   "formato": { "resolucao": "1080x1920", "fps": 30, "duracao_s": 21 },
@@ -62,8 +83,9 @@ export default async function Home() {
   ]);
   const total = cats.reduce((s, c) => s + c.n, 0) || 200;
   const real = showcase.filter((s) => s.video_url);
-  const vids = (real.length >= 3 ? real : FALLBACK).map((s) => ({ src: s.video_url!, poster: s.poster_url, title: s.title, style: s.style }));
-  const hero = [vids[1] ?? vids[0], vids[0], vids[2] ?? vids[0]];
+  const base = (real.length >= 3 ? real : FALLBACK).map((s) => ({ src: s.video_url!, poster: s.poster_url, title: s.title, style: s.style }));
+  const vids = [AD_VIDEO, ...base.filter((v) => v.src !== AD_VIDEO.src)];
+  const hero = [base[1] ?? base[0], base[0], base[2] ?? base[0]];
   const planHref = (slug: string) => user ? `/app/planos?plano=${slug}` : `/cadastro?plano=${slug}`;
   const rowA = featured.slice(0, 20), rowB = featured.slice(20, 40);
   const minPrice = plans[0]?.price_cents ?? 1000;
@@ -106,6 +128,26 @@ export default async function Home() {
       </div>
     </section>
 
+
+    {/* O ANÚNCIO FOI FEITO COM UM JSON */}
+    <section id="anuncio" className="section" style={{ paddingTop: 30 }}>
+      <div className="container-x">
+        <div className="l-ad card glow-border">
+          <div className="aurora" style={{ opacity: .45 }} />
+          <div className="l-ad-video"><Phone src={AD_VIDEO.src} poster={AD_VIDEO.poster} eager /></div>
+          <div className="l-ad-copy">
+            <Reveal><span className="eyebrow"><Clapperboard size={14} /> Bastidores</span></Reveal>
+            <Reveal delay={60}><h2 className="section-title" style={{ marginTop: 14 }}>Viu o boneco que diz<br /><span className="serif grad-text" style={{ fontStyle: "italic" }}>&ldquo;eu não existo&rdquo;?</span></h2></Reveal>
+            <Reveal delay={120}><p className="section-sub" style={{ fontSize: 16 }}>Ninguém filmou nem editou. Cada cenário, câmera, legenda e efeito sonoro estava escrito num JSON como este. Trocar <span className="mono" style={{ color: "var(--accent2)" }}>&quot;cidade&quot;</span> por <span className="mono" style={{ color: "var(--accent2)" }}>&quot;deserto&quot;</span> muda o mundo inteiro.</p></Reveal>
+            <Reveal delay={160}><div className="l-ad-json"><JsonLive text={AD_JSON} speed={7} /></div></Reveal>
+            <Reveal delay={200}><div className="flex flex-wrap gap-3" style={{ marginTop: 22 }}>
+              <a href="#precos" className="btn btn-primary" style={{ minHeight: 50, padding: "0 24px" }}>Quero fazer vídeos assim <ArrowRight size={16} /></a>
+            </div></Reveal>
+          </div>
+        </div>
+      </div>
+    </section>
+
     {/* VÍDEOS REAIS */}
     <section id="exemplos" className="section" style={{ paddingTop: 40 }}>
       <div className="container-x">
@@ -132,7 +174,7 @@ export default async function Home() {
           <StickySteps steps={[
             { tag: "01 · ESCOLHA", title: "Escolha um molde do acervo", text: "Cada estilo é um vídeo completo, já roteirizado: cenas, câmera, legenda, trilha e efeitos. Você libera com créditos e ele fica seu para sempre.", stage: <div className="grid grid-cols-3 gap-3" style={{ padding: 22 }}>{featured.slice(0, 6).map((p) => <Cover key={p.id} palette={p.palette} title={p.title} number={p.number} category={p.category} small />)}</div> },
             { tag: "02 · VOZ", title: "Narração pronta ou do seu jeito", text: "Pegue o .mp3 que já vem com o molde, gere no ElevenLabs com as falas carregadas escolhendo a voz, ou baixe o roteiro .txt com pausas e personagem e grave você mesmo.", stage: <div style={{ padding: 28, display: "grid", gap: 16 }}>
-              <div className="flex items-center gap-3"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#22d3ee" }}><AudioLines size={18} /></span><div><strong>Carioca animada</strong><div className="muted" style={{ fontSize: 12.5 }}>eleven v3 · estabilidade 0,4</div></div></div>
+              <div className="flex items-center gap-3"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#22d3ee" }}><AudioLines size={18} /></span><div><strong>Carioca animada</strong><div className="muted" style={{ fontSize: 12.5 }}>eleven v4 · estabilidade 0,4</div></div></div>
               <div className="wave">{Array.from({ length: 48 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 12) * .08}s`, height: `${30 + Math.abs(Math.sin(i * .7)) * 70}%` }} />)}</div>
               {["[excited] Você nunca viu um lanche por dentro assim.", "[pause] Pão brioche selado na manteiga.", "Peça agora, chega quentinho."].map((f, i) => <div key={i} className="card" style={{ padding: "10px 14px", fontSize: 13.5, color: "var(--fg2)" }}><span className="mono" style={{ color: "var(--accent2)", marginRight: 8 }}>0{i + 1}</span>{f}</div>)}
             </div> },

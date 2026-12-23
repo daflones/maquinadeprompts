@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { AudioLines, Braces, Star } from "lucide-react";
+import { AudioLines, Braces, Sparkles } from "lucide-react";
 import { Phone } from "./Phone";
 
 type V = { src: string; poster?: string | null; title: string };
@@ -47,8 +47,8 @@ export function HeroFan({ videos }: { videos: V[] }) {
       <div><strong style={{ display: "block" }}>narracao.mp3</strong><span className="muted" style={{ fontSize: 11.5 }}>narração pronta · 0:21</span></div>
     </div>
     <div className="l-float hide-sm" style={{ left: "10%", bottom: "8%", display: "flex", alignItems: "center", gap: 8, transform: "translate(calc(var(--fx,0) * .6), calc(var(--fy,0) * .6))", animation: "float-y 5.5s .5s ease-in-out infinite" }}>
-      <span style={{ display: "flex", gap: 1, color: "#ffc24a" }}>{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={13} fill="currentColor" />)}</span>
-      <span><strong>4,9</strong> <span className="muted">na comunidade</span></span>
+      <span style={{ width: 26, height: 26, borderRadius: 8, display: "grid", placeItems: "center", background: "rgba(255,106,26,.16)", color: "var(--accent2)" }}><Sparkles size={14} /></span>
+      <span><strong>Sem assinatura</strong></span>
     </div>
     <div className="l-float hide-sm mono" style={{ right: "8%", bottom: "6%", fontSize: 11.5, transform: "translate(calc(var(--fx,0) * -.5), calc(var(--fy,0) * -.5))", animation: "float-y 6.5s 1.5s ease-in-out infinite" }}>
       <span style={{ color: "var(--ok)" }}>●</span> render 1080×1920 · <span style={{ color: "var(--accent2)" }}>-14 LUFS</span>
