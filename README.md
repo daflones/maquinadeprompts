@@ -3,7 +3,7 @@
 SaaS que vende **JSONs de direção de vídeo** (motion design feito em código) para colar no Claude: cenas cronometradas, câmera, efeitos, legendas palavra a palavra, narração com emoção (ElevenLabs), trilha, efeitos sonoros e mixagem.
 
 - **Landing** com exemplos animados em código, acervo e preços.
-- **App** (`/app`): loja do acervo (1 crédito = 1 estilo), meus prompts, comunidade (publicar, pegar, avaliar, comentar), criar prompt, compra de créditos (Stripe: cartão e PIX), perfil com chave ElevenLabs e **estúdio de narração** (escolher voz, ouvir prévia, gerar `.mp3` + `narracao_timings.json` + `.srt`).
+- **App** (`/app`): loja do acervo (1 crédito = 1 estilo), meus prompts, comunidade (publicar, pegar, avaliar, comentar), criar prompt, compra de créditos (PIX e cartão pela Stripe, com Mercado Pago e MercosulPay como opções; a escolha e as chaves ficam em `/admin/chaves`), perfil com chave ElevenLabs e **estúdio de narração** (escolher voz, ouvir prévia, gerar `.mp3` + `narracao_timings.json` + `.srt`).
 - **Admin** (`/admin`): métricas, usuários, pagamentos, planos e preços, acervo, comunidade, vitrine da landing, chaves de API, laboratório de criptografia e textos do site.
 - **CMQ-1**: criptografia própria (AES-256-GCM + alfabeto MQ64). Veja [docs/CRIPTOGRAFIA.md](docs/CRIPTOGRAFIA.md).
 

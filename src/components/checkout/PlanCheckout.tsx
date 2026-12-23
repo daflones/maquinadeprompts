@@ -5,7 +5,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CheckCircle2, ChevronRight, CreditCard, Crown, Loader2, Lock, QrCode, Sparkles, Zap } from "lucide-react";
 import { PaymentLight } from "./PaymentLight";
-import { leaveForCheckout, type CheckoutSelection } from "./return";
+import { PixPay } from "./PixPay";
+import { clearPix, leaveForCheckout, readPix, savePix, showReceipt, type CheckoutSelection, type PixAttempt } from "./return";
 import { brl, brlNum } from "@/lib/format";
 import { track } from "@/lib/pixel";
 
@@ -17,6 +18,7 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
   const [sheet, setSheet] = useState<{ slug: string; method: "card" | "pix" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pix, setPix] = useState<PixAttempt | null>(null);
   const accent = (slug: string) => ACCENTS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ACCENTS.length];
   const Icon = (slug: string) => ICONS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ICONS.length];
 
@@ -25,6 +27,28 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
     const reset = (e: PageTransitionEvent) => { if (e.persisted) { setBusy(false); setSheet(null); } };
     window.addEventListener("pageshow", reset); return () => window.removeEventListener("pageshow", reset);
   }, []);
+  // PIX gerado antes de a aba recarregar: mostra o mesmo código de novo.
+  useEffect(() => {
+    const p = readPix();
+    if (p && plans.some((x) => x.slug === p.slug)) { setPix(p); setSheet({ slug: p.slug, method: "pix" }); }
+  }, [plans]);
+  // Enquanto houver PIX em aberto, confere o pagamento, mesmo com o sheet fechado.
+  useEffect(() => {
+    if (!pix) return;
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      let status: string | null = null;
+      try { const r = await fetch(`/api/billing-status?ref=${encodeURIComponent(pix!.ref)}`, { cache: "no-store", signal: abort.signal }); if (r.ok) status = ((await r.json()) as { status: string | null }).status; }
+      catch { /* sem rede: tenta de novo */ }
+      if (abort.signal.aborted) return;
+      if (status && status !== "pending") { clearPix(); setPix(null); setSheet(null); showReceipt(pix!.ref, { slug: pix!.slug, method: "pix" }); return; }
+      if (Date.now() - pix!.started > 60 * 60_000) { clearPix(); setPix(null); return; }
+      timer = setTimeout(check, 4000);
+    }
+    timer = setTimeout(check, 4000);
+    return () => { abort.abort(); clearTimeout(timer); };
+  }, [pix]);
   // Plano escolhido na landing (?plano=slug) abre direto a escolha de pagamento. Pagar ainda exige o clique.
   const intent = useRef(false);
   useEffect(() => {
@@ -41,17 +65,22 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
   async function pay() {
     if (!sheet || busy) return;
     setBusy(true); setError("");
-    // Antes do pedido, para dar tempo de sair antes da ida para a Stripe.
+    // Antes do pedido, para dar tempo de sair antes da ida para o checkout.
     const plan = plans.find((p) => p.slug === sheet.slug);
     if (plan) track("InitiateCheckout", { value: plan.price_cents / 100, currency: "BRL", content_name: plan.name, content_type: "product" });
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planSlug: sheet.slug, method: sheet.method }) });
-      const data = await res.json() as { checkoutUrl?: string; reference?: string; error?: string };
+      const data = await res.json() as { checkoutUrl?: string; pix?: { code: string; image: string | null }; reference?: string; error?: string };
+      if (res.ok && data.pix && data.reference) {
+        const attempt = { ref: data.reference, ...data.pix, slug: sheet.slug, started: Date.now() };
+        savePix(attempt); setPix(attempt); setBusy(false); return;
+      }
       if (!res.ok || !data.checkoutUrl) { setError(data.error ?? "Não foi possível abrir o pagamento."); setBusy(false); return; }
       leaveForCheckout(data.checkoutUrl, data.reference ?? "", { slug: sheet.slug, method: sheet.method });
     } catch { setError("Falha de conexão. Tente de novo."); setBusy(false); }
   }
 
+  const openPix = pix && sheet?.method === "pix" && pix.slug === sheet.slug ? pix : null;
   const sPlan = sheet ? plans.find((p) => p.slug === sheet.slug) : null;
   return <div>
     <div className="grid gap-5 md:grid-cols-3">
@@ -77,6 +106,7 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
             <Dialog.Title>{sPlan.name}</Dialog.Title>
             <Dialog.Description>{brl(sPlan.price_cents)} · pagamento único · {sPlan.prompts} prompts</Dialog.Description>
           </header>
+          {openPix ? <PixPay pix={openPix} other={() => { clearPix(); setPix(null); }} /> : <>
           <ul className="co-block co-benefits">
             {sPlan.features.slice(0, 5).map((f) => <li key={f}><CheckCircle2 size={15} aria-hidden="true" /><span>{f}</span></li>)}
           </ul>
@@ -92,9 +122,10 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
           {error && <p role="alert" className="alert alert-error">{error}</p>}
           <button type="button" className="co-pay" disabled={busy} onClick={() => void pay()}>
             {busy ? <Loader2 size={16} className="spin" aria-hidden="true" /> : null}
-            {busy ? "Abrindo pagamento seguro…" : `Pagar ${brl(sPlan.price_cents)}`}
+            {busy ? sheet.method === "pix" ? "Gerando seu PIX…" : "Abrindo pagamento seguro…" : `Pagar ${brl(sPlan.price_cents)}`}
           </button>
-          <p className="co-note"><Lock size={11} aria-hidden="true" /> Pagamento seguro pela Stripe. Os créditos entram assim que o pagamento é confirmado.</p>
+          <p className="co-note"><Lock size={11} aria-hidden="true" /> Pagamento seguro. Os créditos entram assim que o pagamento é confirmado.</p>
+          </>}
         </Dialog.Content>
       </Dialog.Overlay></Dialog.Portal>
     </Dialog.Root>}

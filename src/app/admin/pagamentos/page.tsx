@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const pages = Math.max(1, Math.ceil((count ?? 0) / PER));
   const method = { card: "Cartão", pix: "PIX", manual: "Manual" } as Record<string, string>;
   return <div className="flex flex-col gap-5">
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="page-title">Pagamentos</h1><p className="page-sub">Checkout Stripe (cartão e PIX) e lançamentos manuais.</p></div><ManualCredit /></header>
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="page-title">Pagamentos</h1><p className="page-sub">Cartão, PIX e lançamentos manuais. O gateway de cada um é escolhido em Chaves de API.</p></div><ManualCredit /></header>
     <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))" }}>
       {([["Recebido no total", sum()], ["Cartão", sum("card")], ["PIX", sum("pix")], ["Manual", sum("manual")]] as [string, number][]).map(([l, v]) => <div key={l} className="card stat"><small>{l}</small><strong>{brl(v)}</strong></div>)}
     </div>

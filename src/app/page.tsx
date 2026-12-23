@@ -240,7 +240,7 @@ export default async function Home() {
             </article>
           </Reveal>)}
         </div>
-        <p className="muted" style={{ textAlign: "center", fontSize: 13, marginTop: 22 }}>Pagamento seguro processado pela Stripe · Cartão de crédito ou PIX</p>
+        <p className="muted" style={{ textAlign: "center", fontSize: 13, marginTop: 22 }}>Pagamento seguro · PIX com QR Code na hora ou cartão de crédito</p>
       </div>
     </section>
 
@@ -257,7 +257,7 @@ export default async function Home() {
             ["Os moldes são meus para sempre?", "Sim. O pagamento é único. Cada crédito libera um molde do acervo, que fica na sua conta para copiar e baixar quando quiser."],
             ["Posso usar nos vídeos dos meus clientes?", "Pode. Os JSONs são roteiros de direção: o vídeo final é seu. Só não revenda os JSONs em si."],
             ["Como funciona a comunidade?", "Qualquer pessoa com conta pode publicar seus JSONs, marcando se a narração vem pronta ou é personalizada. Quem gostar pega de graça para a coleção, baixa o JSON e o .mp3, avalia e comenta."],
-            ["Quais formas de pagamento?", "Cartão de crédito e PIX, em uma página segura da Stripe. Assim que o pagamento é confirmado, os créditos entram na sua conta."],
+            ["Quais formas de pagamento?", "PIX, com QR Code e copia e cola na própria página, e cartão de crédito, em uma página segura de pagamento. Assim que o pagamento é confirmado, os créditos entram na sua conta."],
           ].map(([q, a]) => <details key={q}><summary>{q}<Plus size={20} /></summary><p>{a}</p></details>)}
         </div>
       </div>

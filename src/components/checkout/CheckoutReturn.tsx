@@ -34,7 +34,9 @@ export function CheckoutReturn() {
     }
     const show = (e: PageTransitionEvent) => { if (e.persisted) open(true); };
     open((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward");
-    window.addEventListener("pageshow", show); return () => window.removeEventListener("pageshow", show);
+    const receipt = (e: Event) => { const d = (e as CustomEvent<{ ref: string; selection: CheckoutSelection }>).detail; setReceipt({ ...d, cancel: false }); };
+    window.addEventListener("pageshow", show); window.addEventListener("mq:payment-receipt", receipt);
+    return () => { window.removeEventListener("pageshow", show); window.removeEventListener("mq:payment-receipt", receipt); };
   }, [router]);
   if (!receipt) return null;
   return <ReturnSheet receipt={receipt} close={() => { clearAttempt(); setReceipt(null); }} />;
