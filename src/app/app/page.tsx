@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, AudioLines, Braces, KeyRound, Layers, PenLine, Sparkles, Store, Users, Wand2, Clapperboard } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { PROMPT_LIST_COLS, getShowcase, type PromptRow } from "@/lib/data";
+import { PROMPT_LIST_COLS, getShowcase, libraryCategories, type PromptRow } from "@/lib/data";
+import { hasLibrary } from "@/lib/prompts";
 import { PromptCard } from "@/components/prompts/PromptCard";
 import { ElevenTutorial } from "@/components/ElevenTutorial";
 import { CountUp } from "@/components/fx/CountUp";
@@ -17,22 +18,23 @@ const GOAL_LINE: Record<string, string> = {
 
 export default async function Home() {
   const u = await requireUser();
-  const [unl, mine, narr, featured, me, shows] = await Promise.all([
-    db().from("mp_unlocks").select("prompt_id", { count: "exact", head: true }).eq("user_id", u.id),
+  const [unl, mine, narr, featured, me, shows, cats] = await Promise.all([
+    db().from("mp_unlocks").select("prompt_id", { count: "exact", head: true }).eq("user_id", u.id).eq("source", "community"),
     db().from("mp_prompts").select("id", { count: "exact", head: true }).eq("author_id", u.id),
     db().from("mp_narrations").select("id", { count: "exact", head: true }).eq("user_id", u.id),
     db().from("mp_prompts").select(PROMPT_LIST_COLS).eq("is_library", true).eq("status", "active").order("featured", { ascending: false }).order("number").limit(8),
     db().from("mp_users").select("onboarding").eq("id", u.id).single(),
-    getShowcase(),
+    getShowcase(), libraryCategories(),
   ]);
   const { data: recent } = await db().from("mp_unlocks").select(`created_at, p:mp_prompts(${PROMPT_LIST_COLS})`).eq("user_id", u.id).order("created_at", { ascending: false }).limit(4);
+  const all = hasLibrary(u); const total = cats.reduce((s, c) => s + c.n, 0);
   const first = (u.name || "").split(" ")[0];
   const goal = (me.data?.onboarding as { goal?: string } | null)?.goal;
   const vid = shows.find((s) => s.video_url);
   const hour = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }));
   const hi = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const kpis: [typeof Sparkles, string, number, string, string][] = [
-    [Sparkles, "Créditos disponíveis", u.credits, "/app/planos", "#ff6a1a"], [Layers, "Prompts na coleção", unl.count ?? 0, "/app/meus-prompts", "#ffb13d"],
+    [Sparkles, all ? "Prompts liberados" : "Prompts para liberar", total, all ? "/app/loja" : "/app/planos", "#ff6a1a"], [Layers, "Pegos na comunidade", unl.count ?? 0, "/app/meus-prompts?tab=comunidade", "#ffb13d"],
     [PenLine, "Criados por você", mine.count ?? 0, "/app/meus-prompts?tab=criados", "#b69cff"], [AudioLines, "Narrações geradas", narr.count ?? 0, "/app/narracao", "#22d3ee"],
   ];
   return <div className="flex flex-col gap-7">
@@ -42,7 +44,7 @@ export default async function Home() {
         <h1 style={{ fontSize: "clamp(30px,4.2vw,52px)", lineHeight: 1, letterSpacing: "-.045em", fontWeight: 620, margin: "12px 0 0" }}>O que vamos <span className="serif grad-text" style={{ fontStyle: "italic", fontWeight: 400 }}>dirigir hoje?</span></h1>
         <p className="page-sub" style={{ fontSize: 15, maxWidth: 560 }}>{GOAL_LINE[goal ?? ""] ?? "Escolha um estilo, dê voz e cole no Claude."} Escolha um estilo, gere a narração e cole no Claude: o vídeo volta pronto.</p>
         <div className="flex flex-wrap gap-2" style={{ marginTop: 22 }}>
-          <Link href="/app/loja" className="btn btn-primary"><Store size={16} /> Abrir a loja</Link>
+          <Link href="/app/loja" className="btn btn-primary"><Store size={16} /> Abrir o acervo</Link>
           <Link href="/app/narracao" className="btn btn-glass"><AudioLines size={16} /> Gerar narração</Link>
           <Link href="/app/criar" className="btn btn-ghost"><PenLine size={16} /> Criar prompt</Link>
         </div>
@@ -66,7 +68,7 @@ export default async function Home() {
     <section>
       <div className="flex items-center justify-between" style={{ marginBottom: 14 }}><h2 style={{ fontSize: 19, margin: 0 }}>Do JSON ao vídeo</h2><Link href="/boas-vindas?rever=1" className="muted" style={{ fontSize: 13 }}>Rever o tour →</Link></div>
       <div className="grid gap-3 md:grid-cols-3">
-        {([[Store, "1 · Escolha o estilo", "200 moldes no acervo e muitos na comunidade.", "Cada estilo traz cenas com tempo, câmera, legenda palavra a palavra, trilha e efeitos. 1 crédito = 1 estilo, para sempre.", "/app/loja", "Abrir a loja", "#ff6a1a"],
+        {([[Store, "1 · Escolha o estilo", `${total} prompts no acervo e muitos na comunidade.`, "Cada estilo traz cenas com tempo, câmera, legenda palavra a palavra, trilha e efeitos. Um pagamento só libera todos.", "/app/loja", "Abrir o acervo", "#ff6a1a"],
           [AudioLines, "2 · Dê voz", "Narração pronta ou personalizada.", "Baixe o .mp3 quando o estilo tiver, gere no ElevenLabs com as falas já carregadas, ou baixe o roteiro .txt e grave com a sua voz.", "/app/narracao", "Abrir o estúdio", "#22d3ee"],
           [Braces, "3 · Cole no Claude", "O vídeo volta pronto.", "Mande o JSON (e o .mp3). O Claude escreve a animação em código, sincroniza a legenda e mixa tudo em -14 LUFS. MP4 vertical, pronto para postar.", "/app/meus-prompts", "Ver meus prompts", "#b69cff"],
         ] as const).map(([I, t, s, d, h, cta, c]) => <FlipCard key={t} className="step-card" style={{ ["--c" as string]: c }}
@@ -81,7 +83,7 @@ export default async function Home() {
     </section>}
     <section>
       <div className="flex items-center justify-between" style={{ marginBottom: 14 }}><h2 style={{ fontSize: 19, margin: 0 }}>Destaques do acervo</h2><Link href="/app/loja" className="muted" style={{ fontSize: 14 }}>Ver o acervo →</Link></div>
-      <div className="pgrid">{((featured.data ?? []) as PromptRow[]).map((p) => <PromptCard key={p.id} p={p} />)}</div>
+      <div className="pgrid">{((featured.data ?? []) as PromptRow[]).map((p) => <PromptCard key={p.id} p={p} owned={all} />)}</div>
     </section>
     <section className="grid gap-3 md:grid-cols-2">
       <Link href="/app/comunidade" className="card card-pad prompt-card spot-ring flex items-center gap-4"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#b69cff" }}><Users size={20} /></span><span style={{ flex: 1 }}><strong>Comunidade</strong><p className="muted" style={{ margin: "3px 0 0", fontSize: 13 }}>Pegue de graça, avalie e comente estilos de outros criadores.</p></span><ArrowRight size={16} /></Link>

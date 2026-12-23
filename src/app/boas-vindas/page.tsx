@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getShowcase } from "@/lib/data";
+import { hasLibrary } from "@/lib/prompts";
 import { DepthBackground } from "@/components/fx/DepthBackground";
 import { Onboarding } from "@/components/onboarding/Onboarding";
 
@@ -19,6 +20,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const videos = shows.filter((s) => s.video_url).map((s) => ({ url: s.video_url!, poster: s.poster_url, title: s.title }));
   return <>
     <DepthBackground variant="landing" particles={60} />
-    <Onboarding name={u.name} credits={u.credits} hasKey={!!u.eleven_key_hint} videos={videos} styles={(lib ?? []) as never} plano={plano ?? null} replay={!!rever} />
+    <Onboarding name={u.name} access={hasLibrary(u)} hasKey={!!u.eleven_key_hint} videos={videos} styles={(lib ?? []) as never} plano={plano ?? null} replay={!!rever} />
   </>;
 }

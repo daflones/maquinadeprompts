@@ -22,13 +22,13 @@ const GOALS = [
 ];
 const ORIGENS = ["Instagram", "TikTok", "YouTube", "Indicação", "Google", "Outro"];
 const TOUR = [
-  { k: "estilo", n: "01", t: "Escolha o estilo", d: "O acervo tem 200 estilos. Cada um é um JSON de direção completo: cenas com tempo marcado, câmera, legendas palavra a palavra, trilha e efeitos. 1 crédito libera 1 estilo, para sempre.", tip: "Toque nos cartões para ver o que tem dentro.", i: Store },
+  { k: "estilo", n: "01", t: "Escolha o estilo", d: "O acervo tem 200 estilos. Cada um é um JSON de direção completo: cenas com tempo marcado, câmera, legendas palavra a palavra, trilha e efeitos. Um pagamento só libera todos.", tip: "Toque nos cartões para ver o que tem dentro.", i: Store },
   { k: "voz", n: "02", t: "Dê voz ao vídeo", d: "Conecte sua chave do ElevenLabs, escolha a voz ouvindo a prévia e gere o .mp3 com o tempo de cada palavra. Prefere a sua voz? Baixe o roteiro em .txt e grave do seu jeito. Alguns prompts já vêm com narração pronta.", tip: "A narração puxa as falas do prompt sozinha.", i: AudioLines },
   { k: "claude", n: "03", t: "Cole no Claude", d: "Mande o JSON (e o .mp3, se tiver) para o Claude. Ele escreve o código da animação, sincroniza a legenda com a voz, mixa trilha e efeitos e entrega o MP4 vertical, pronto para postar.", tip: "Sem editor de vídeo. Sem template.", i: Braces },
-  { k: "comunidade", n: "04", t: "Crie e troque na comunidade", d: "Publique seus próprios JSONs, deixe disponíveis para pegar, receba estrelas e comentários. Em Meus prompts você separa o que comprou, o que pegou e o que criou, e oculta uma publicação com um toque.", tip: "Os melhores prompts sobem no ranking.", i: Users },
+  { k: "comunidade", n: "04", t: "Crie e troque na comunidade", d: "Publique seus próprios JSONs, deixe disponíveis para pegar, receba estrelas e comentários. Em Meus prompts você separa o acervo, o que pegou e o que criou, e oculta uma publicação com um toque.", tip: "Os melhores prompts sobem no ranking.", i: Users },
 ];
 
-export function Onboarding({ name, credits, hasKey, videos, styles, plano, replay }: { name: string; credits: number; hasKey: boolean; videos: Video[]; styles: Style[]; plano: string | null; replay: boolean }) {
+export function Onboarding({ name, access, hasKey, videos, styles, plano, replay }: { name: string; access: boolean; hasKey: boolean; videos: Video[]; styles: Style[]; plano: string | null; replay: boolean }) {
   const router = useRouter();
   const first = (name || "").trim().split(/\s+/)[0];
   const [step, setStep] = useState(0); // 0 boas-vindas · 1 objetivo · 2 convite · 3..6 tour · 7 fim
@@ -117,9 +117,9 @@ export function Onboarding({ name, credits, hasKey, videos, styles, plano, repla
           {step === 7 && <div style={{ textAlign: "center" }}>
             <motion.div initial={{ scale: .3, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 160, damping: 12 }} style={{ display: "inline-grid" }}><LogoMark size={76} /></motion.div>
             <h1 style={{ marginTop: 22 }}>Pronto{first ? `, ${first}` : ""}.<br /><span className="serif grad-text" style={{ fontStyle: "italic", fontWeight: 400 }}>A máquina é sua.</span></h1>
-            <p className="lead">{credits > 0 ? `Você tem ${credits} crédito${credits > 1 ? "s" : ""}. Escolha o primeiro estilo e cole no Claude hoje mesmo.` : "Seu painel já está ligado. Escolha um pacote para liberar seus primeiros estilos, ou comece pela comunidade, que é de graça."}</p>
+            <p className="lead">{access ? "O acervo inteiro já está liberado. Escolha o primeiro estilo e cole no Claude hoje mesmo." : "Seu painel já está ligado. Libere todos os prompts com um pagamento só, ou comece pela comunidade, que é de graça."}</p>
             <div className="grid gap-3 sm:grid-cols-3" style={{ marginTop: 28, textAlign: "left" }}>
-              {[[credits > 0 || plano ? Store : Sparkles, credits > 0 ? "Escolher meu primeiro estilo" : plano ? "Finalizar meu pacote" : "Ver pacotes", credits > 0 ? "/app/loja" : plano ? `/app/planos?plano=${encodeURIComponent(plano)}` : "/app/planos"],
+              {[[access ? Store : Sparkles, access ? "Escolher meu primeiro estilo" : "Liberar todos os prompts", access ? "/app/loja" : plano ? `/app/planos?plano=${encodeURIComponent(plano)}` : "/app/planos"],
                 [Users, "Explorar a comunidade", "/app/comunidade"],
                 [hasKey ? AudioLines : User, hasKey ? "Gerar uma narração" : "Conectar o ElevenLabs", hasKey ? "/app/narracao" : "/app/perfil"]].map(([I, l, h], i) => { const Icon = I as typeof Store; return <button key={i} className={`card spot-ring${i === 0 ? " glow-border" : ""}`} disabled={busy} onClick={() => finish(h as string)} style={{ padding: 18, textAlign: "left", cursor: "pointer", color: "inherit", display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="plan-icon" style={{ ["--plan-accent" as string]: i === 0 ? "var(--accent)" : "#b69cff", width: 40, height: 40 }}><Icon size={18} /></span><strong style={{ fontSize: 14, flex: 1 }}>{l as string}</strong><ArrowRight size={15} /></button>; })}
@@ -141,7 +141,7 @@ function StageEstilo({ styles }: { styles: Style[] }) {
         back={<div style={{ padding: 16, height: "100%", background: "#0c0b10", display: "flex", flexDirection: "column", gap: 8 }}>
           <span className="chip" style={{ alignSelf: "flex-start", fontSize: 10.5 }}>{s.category}</span>
           <pre className="mono" style={{ margin: 0, fontSize: 10.5, lineHeight: 1.6, color: "var(--fg2)", whiteSpace: "pre-wrap" }}>{`"cenas": [\n  { "funcao": "gancho",\n    "inicio_s": 0, "fim_s": 2.6,\n    "camera": "dolly-in",\n    "sfx": ["whoosh"] },\n  ...\n],\n"legendas": "palavra a palavra",\n"trilha": { "bpm": 112 }`}</pre>
-          <span className="chip chip-accent" style={{ marginTop: "auto", alignSelf: "flex-start", fontSize: 11 }}><Sparkles size={11} /> 1 crédito</span>
+          <span className="chip chip-accent" style={{ marginTop: "auto", alignSelf: "flex-start", fontSize: 11 }}><Sparkles size={11} /> no acesso total</span>
         </div>} />
     </motion.div>)}
   </div>;

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, AudioLines, Braces, Camera, Clapperboard, Clock, Music2, Palette, User } from "lucide-react";
+import { ArrowLeft, AudioLines, Braces, Camera, Clapperboard, Clock, Music2, Palette, Unlock, User } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canRead, getPromptBySlugOrId, hasUnlock } from "@/lib/prompts";
 import { Cover } from "@/components/ui/Cover";
-import { Comments, GrabButton, JsonPanel, OwnerActions, Rating, UnlockBox } from "@/components/prompts/PromptClient";
+import { Comments, GrabButton, JsonPanel, OwnerActions, Rating } from "@/components/prompts/PromptClient";
 import { NarrationPanel } from "@/components/prompts/NarrationPanel";
 
 type Spec = { cenas?: { funcao: string; inicio_s: number; fim_s: number; visual: string }[]; direcao_de_arte?: { paleta?: { hex: string; papel: string }[]; tipografia?: { destaque: string; texto: string } }; camera?: { movimento_base: string }; trilha?: { estilo: string; bpm: number }; narracao?: { voz?: { persona: string; tom: string } } };
@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     db().from("mp_comments").select("id,body,created_at,user_id,user:mp_users(name,avatar_hue)").eq("prompt_id", p.id).eq("hidden", false).order("created_at"),
   ]);
   return <div className="flex flex-col gap-6" style={{ maxWidth: 1180 }}>
-    <Link href={community ? "/app/comunidade" : "/app/loja"} className="muted flex items-center gap-1.5" style={{ fontSize: 14 }}><ArrowLeft size={15} /> {community ? "Comunidade" : "Loja do acervo"}</Link>
+    <Link href={community ? "/app/comunidade" : "/app/loja"} className="muted flex items-center gap-1.5" style={{ fontSize: 14 }}><ArrowLeft size={15} /> {community ? "Comunidade" : "Acervo"}</Link>
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <div className="flex flex-col gap-4">
         {p.video_url ? <div className="vphone" style={{ maxWidth: 320 }}><div className="scr"><video src={p.video_url} poster={p.poster_url ?? undefined} controls playsInline loop style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div></div>
@@ -54,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <section className="card card-pad">
           <h2 className="flex items-center gap-2" style={{ fontSize: 17, margin: "0 0 14px" }}><Braces size={17} style={{ color: "var(--accent2)" }} /> {spec ? "JSON do vídeo" : "Prompt"}</h2>
           {access ? <JsonPanel id={p.id} slug={p.slug} body={p.body} />
-            : p.is_library ? <div className="flex flex-col items-start gap-3"><p className="muted" style={{ margin: 0, fontSize: 14 }}>Libere este estilo para ver, copiar e baixar o JSON completo ({Math.round(p.body.length / 1024)} KB de direção: cenas, falas, efeitos, trilha, mixagem e render).</p><UnlockBox id={p.id} credits={u.credits} /></div>
+            : p.is_library ? <div className="flex flex-col items-start gap-3"><p className="muted" style={{ margin: 0, fontSize: 14 }}>Libere o acervo para ver, copiar e baixar o JSON completo ({Math.round(p.body.length / 1024)} KB de direção: cenas, falas, efeitos, trilha, mixagem e render).</p><Link href="/app/planos" className="btn btn-primary"><Unlock size={16} /> Liberar todos os prompts</Link></div>
             : <p className="muted" style={{ margin: 0 }}>O autor deixou este prompt indisponível.</p>}
         </section>
         <NarrationPanel id={p.id} slug={p.slug} mode={p.narration_mode} hasAudio={!!p.narration_audio} falas={(p.narration as { falas?: unknown[] } | null)?.falas?.length ?? 0} owner={p.author_id === u.id || (u.role === "admin" && !!p.is_library)} access={access} fresh={!!nova && p.author_id === u.id} />

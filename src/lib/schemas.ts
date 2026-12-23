@@ -31,7 +31,7 @@ export const PlanInput = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/),
   name: z.string().trim().min(2).max(60),
   price_cents: z.number().int().min(100).max(10_000_000),
-  prompts: z.number().int().min(1).max(100_000),
+  prompts: z.number().int().min(1).max(100_000).default(200),
   badge: z.string().trim().max(40).nullable().default(null),
   description: z.string().trim().max(300).default(""),
   features: z.array(z.string().trim().min(1).max(120)).max(12).default([]),

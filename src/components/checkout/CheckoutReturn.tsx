@@ -10,7 +10,7 @@ import { clearAttempt, readAttempt, returnState, type CheckoutSelection, type Re
 import { brl } from "@/lib/format";
 import { trackPurchase } from "@/lib/pixel";
 
-type Status = { status: string | null; planName: string | null; credits: number | null; amount: number | null; method: string | null; saldo: number };
+type Status = { status: string | null; planName: string | null; amount: number | null; method: string | null };
 type Receipt = { ref: string; cancel: boolean; selection?: CheckoutSelection };
 
 function returning(back: boolean): Receipt | null {
@@ -68,10 +68,10 @@ function ReturnSheet({ receipt, close }: { receipt: Receipt; close: () => void }
 
   const success = state === "paid", failed = state === "failed" || state === "cancelled";
   const title = { checking: "Confirmando pagamento…", waiting: "Aguardando confirmação", paid: "Pagamento aprovado!", failed: "Pagamento não aprovado", cancelled: "Pagamento cancelado" }[state];
-  const desc = success ? "Seus créditos já estão na conta. Escolha seus estilos na loja do acervo."
+  const desc = success ? "Todos os prompts do acervo já estão liberados para você."
     : state === "failed" ? "O pagamento não foi concluído. Nenhum valor foi cobrado. Você pode tentar de novo."
     : state === "cancelled" ? "Você saiu antes de concluir. Quando quiser, é só tentar de novo."
-    : state === "waiting" ? "Se pagou com PIX, a confirmação pode levar alguns instantes. Pode fechar: os créditos entram sozinhos." : "Estamos conferindo com o banco.";
+    : state === "waiting" ? "Se pagou com PIX, a confirmação pode levar alguns instantes. Pode fechar: o acesso é liberado sozinho." : "Estamos conferindo com o banco.";
   const Icon = success ? Check : failed ? X : state === "waiting" ? Clock3 : Loader2;
   const retry = failed && receipt.selection ? () => { close(); requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("mq:retry-payment", { detail: receipt.selection }))); } : undefined;
   return <Dialog.Root open onOpenChange={(o) => { if (!o) close(); }}>
@@ -84,14 +84,13 @@ function ReturnSheet({ receipt, close }: { receipt: Receipt; close: () => void }
           <Dialog.Description>{desc}</Dialog.Description>
         </div>
         {success && data && <div className="co-receipt">
-          {data.planName && <div><span>Pacote</span><strong>{data.planName}</strong></div>}
+          {data.planName && <div><span>Plano</span><strong>{data.planName}</strong></div>}
           {data.amount != null && <div><span>Valor pago</span><strong>{brl(data.amount)}</strong></div>}
           {data.method && <div><span>Forma</span><strong>{data.method === "pix" ? "PIX" : "Cartão"}</strong></div>}
-          {!!data.credits && <div><span>Créditos</span><strong>+{data.credits}</strong></div>}
-          <div><span>Saldo agora</span><strong><Sparkles size={14} /> {data.saldo}</strong></div>
+          <div><span>Acesso</span><strong><Sparkles size={14} /> Todos os prompts</strong></div>
         </div>}
         {retry && <button type="button" className="co-pay" onClick={retry}>Tentar de novo</button>}
-        {success && <button type="button" className="co-pay" onClick={() => { close(); router.push("/app/loja"); }}>Escolher meus estilos</button>}
+        {success && <button type="button" className="co-pay" onClick={() => { close(); router.push("/app/loja"); }}>Abrir o acervo</button>}
         <Dialog.Close className="co-dismiss">Fechar</Dialog.Close>
         <PaymentLight confirmed={success || failed} />
       </Dialog.Content>

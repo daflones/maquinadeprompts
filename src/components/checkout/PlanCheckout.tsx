@@ -1,5 +1,5 @@
 "use client";
-/* Cards de pacote + sheet animado de pagamento (cartão ou PIX).
+/* Card do plano + sheet animado de pagamento (cartão ou PIX).
    Portado do checkout do SeekerAI: mesmo fluxo de sheet, luz de pagamento e retorno. */
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -10,7 +10,7 @@ import { clearPix, leaveForCheckout, readPix, savePix, showReceipt, type Checkou
 import { brl, brlNum } from "@/lib/format";
 import { track } from "@/lib/pixel";
 
-export type CheckoutPlan = { slug: string; name: string; price_cents: number; prompts: number; badge: string | null; description: string; features: string[]; featured: boolean };
+export type CheckoutPlan = { slug: string; name: string; price_cents: number; badge: string | null; description: string; features: string[]; featured: boolean };
 const ACCENTS = ["#22d3ee", "#ff6a1a", "#b69cff", "#2fd27a"];
 const ICONS = [Zap, Sparkles, Crown, Zap];
 
@@ -19,7 +19,7 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pix, setPix] = useState<PixAttempt | null>(null);
-  const accent = (slug: string) => ACCENTS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ACCENTS.length];
+  const accent = (slug: string) => plans.length < 2 ? "#ff6a1a" : ACCENTS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ACCENTS.length];
   const Icon = (slug: string) => ICONS[Math.max(0, plans.findIndex((p) => p.slug === slug)) % ICONS.length];
 
   // Volta do navegador (bfcache): destrava o botão.
@@ -54,7 +54,9 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
   useEffect(() => {
     if (intent.current) return; intent.current = true;
     const slug = new URLSearchParams(location.search).get("plano");
-    if (slug && plans.some((p) => p.slug === slug)) { history.replaceState(null, "", location.pathname); setSheet({ slug, method: "pix" }); }
+    // Links antigos (?plano=pro) apontam para pacotes que não existem mais: abre o plano atual.
+    const plan = slug ? plans.find((p) => p.slug === slug) ?? plans[0] : undefined;
+    if (plan) { history.replaceState(null, "", location.pathname); setSheet({ slug: plan.slug, method: "pix" }); }
   }, [plans]);
   // "Tentar de novo" vindo do sheet de retorno.
   useEffect(() => {
@@ -83,16 +85,16 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
   const openPix = pix && sheet?.method === "pix" && pix.slug === sheet.slug ? pix : null;
   const sPlan = sheet ? plans.find((p) => p.slug === sheet.slug) : null;
   return <div>
-    <div className="grid gap-5 md:grid-cols-3">
+    <div className={plans.length > 1 ? "grid gap-5 md:grid-cols-3" : "grid gap-5"} style={plans.length > 1 ? undefined : { maxWidth: 460 }}>
       {plans.map((p) => { const I = Icon(p.slug); return <article key={p.slug} className={`plan-card${p.featured ? " featured" : ""}`} style={{ "--plan-accent": accent(p.slug) } as CSSProperties}>
         {p.badge && <span className="plan-flag">{p.badge}</span>}
         <div className="flex items-center gap-3"><span className="plan-icon"><I size={21} /></span><h3 style={{ fontSize: 22, margin: 0 }}>{p.name}</h3></div>
         <div className="plan-price"><span>R$</span><strong>{brlNum(p.price_cents)}</strong></div>
-        <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--fg2)" }}><strong style={{ color: "var(--white)" }}>{p.prompts} prompts</strong> · {brl(Math.round(p.price_cents / p.prompts))} cada · pagamento único</p>
+        <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--fg2)" }}><strong style={{ color: "var(--white)" }}>Todos os prompts</strong> · pagamento único</p>
         <p className="muted" style={{ fontSize: 14, lineHeight: 1.6, margin: "12px 0 0" }}>{p.description}</p>
         <ul className="plan-features">{p.features.map((f) => <li key={f}><CheckCircle2 size={15} />{f}</li>)}</ul>
         <button type="button" className={`btn ${p.featured ? "btn-primary" : "btn-glass"}`} style={{ marginTop: "auto", minHeight: 48 }} disabled={busy}
-          onClick={() => { setError(""); setSheet({ slug: p.slug, method: "pix" }); }}>Escolher <ChevronRight size={15} /></button>
+          onClick={() => { setError(""); setSheet({ slug: p.slug, method: "pix" }); }}>Liberar acesso <ChevronRight size={15} /></button>
       </article>; })}
     </div>
 
@@ -104,7 +106,7 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
           <header className="co-head">
             <span className="co-ico" aria-hidden="true">{(() => { const I = Icon(sheet.slug); return <I size={24} />; })()}</span>
             <Dialog.Title>{sPlan.name}</Dialog.Title>
-            <Dialog.Description>{brl(sPlan.price_cents)} · pagamento único · {sPlan.prompts} prompts</Dialog.Description>
+            <Dialog.Description>{brl(sPlan.price_cents)} · pagamento único · todos os prompts</Dialog.Description>
           </header>
           {openPix ? <PixPay pix={openPix} other={() => { clearPix(); setPix(null); }} /> : <>
           <ul className="co-block co-benefits">
@@ -124,7 +126,7 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
             {busy ? <Loader2 size={16} className="spin" aria-hidden="true" /> : null}
             {busy ? sheet.method === "pix" ? "Gerando seu PIX…" : "Abrindo pagamento seguro…" : `Pagar ${brl(sPlan.price_cents)}`}
           </button>
-          <p className="co-note"><Lock size={11} aria-hidden="true" /> Pagamento seguro. Os créditos entram assim que o pagamento é confirmado.</p>
+          <p className="co-note"><Lock size={11} aria-hidden="true" /> Pagamento seguro. O acesso é liberado assim que o pagamento é confirmado.</p>
           </>}
         </Dialog.Content>
       </Dialog.Overlay></Dialog.Portal>

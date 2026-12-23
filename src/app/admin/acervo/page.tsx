@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const pages = Math.max(1, Math.ceil((count ?? 0) / PER));
   const qs = (o: Record<string, string>) => "?" + new URLSearchParams({ q, c, s, ...o }).toString();
   return <div className="flex flex-col gap-5">
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="page-title">Acervo</h1><p className="page-sub">{count ?? 0} estilos. Cada um é um JSON de vídeo completo, liberado com 1 crédito.</p></div><Link href="/admin/acervo/novo" className="btn btn-primary btn-sm"><Plus size={15} />Adicionar prompt</Link></header>
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="page-title">Acervo</h1><p className="page-sub">{count ?? 0} estilos. Cada um é um JSON de vídeo completo, liberado para quem tem acesso total.</p></div><Link href="/admin/acervo/novo" className="btn btn-primary btn-sm"><Plus size={15} />Adicionar prompt</Link></header>
     <form className="flex flex-wrap items-center gap-2">
       <div style={{ position: "relative", flex: "1 1 260px" }}><Search size={15} className="muted" style={{ position: "absolute", left: 13, top: 14 }} /><input name="q" defaultValue={q} className="input" placeholder="Buscar por título ou resumo" style={{ paddingLeft: 36 }} /></div>
       <select name="c" defaultValue={c} className="select" style={{ width: 220 }}><option value="">Todas as categorias</option>{cats.map((x) => <option key={x.category} value={x.category}>{x.category} ({x.n})</option>)}</select>

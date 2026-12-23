@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, Layers, PlusCircle, Store, Users, Gift, PenLine } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { PAGE_SIZE, PROMPT_LIST_COLS, pageOf, searchTerm, type PromptRow } from "@/lib/data";
+import { PAGE_SIZE, PROMPT_LIST_COLS, libraryCategories, pageOf, searchTerm, type PromptRow } from "@/lib/data";
+import { collection, collectionFilter } from "@/lib/prompts";
 import { PromptCard } from "@/components/prompts/PromptCard";
 import { OwnerQuick } from "@/components/prompts/OwnerQuick";
 import { Pager } from "@/components/ui/Pager";
@@ -16,6 +17,7 @@ const TABS: [string, string, typeof Layers, string[]][] = [
   ["comunidade", "Da comunidade", Users, ["community"]],
   ["criados", "Criados por mim", PenLine, ["author"]],
 ];
+const ACERVO = ["purchase", "admin"];
 const ORIGIN: Record<string, string> = { purchase: "acervo", admin: "presente", community: "comunidade", author: "criado por você" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<SP> }) {
@@ -23,13 +25,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const sp = await searchParams;
   const tab = TABS.find((t) => t[0] === (sp.tab ?? "")) ?? TABS[0];
   const page = pageOf(sp.page); const q = searchTerm(sp.q);
-  const { data: un } = await db().from("mp_unlocks").select("prompt_id,source").eq("user_id", u.id);
-  const src = new Map((un ?? []).map((r) => [r.prompt_id as string, r.source as string]));
-  const counts = Object.fromEntries(TABS.map(([k, , , s]) => [k, [...src.values()].filter((v) => s.includes(v)).length]));
+  const [{ all, src }, cats] = await Promise.all([collection(u), libraryCategories()]);
+  const lib = all ? cats.reduce((s, c) => s + c.n, 0) : 0;
+  const counts = Object.fromEntries(TABS.map(([k, , , s]) => {
+    const own = [...src.values()].filter((v) => s.includes(v) && !(all && ACERVO.includes(v))).length;
+    return [k, own + (s.includes("purchase") ? lib : 0)];
+  }));
   const ids = [...src].filter(([, s]) => tab[3].includes(s)).map(([id]) => id);
+  const mine = collectionFilter(ids, all && tab[3].includes("purchase"));
   let list: PromptRow[] = []; let count = 0;
-  if (ids.length) {
-    let qb = db().from("mp_prompts").select(PROMPT_LIST_COLS, { count: "exact" }).in("id", ids.slice(0, 1000)).neq("status", "removed");
+  if (mine) {
+    let qb = db().from("mp_prompts").select(PROMPT_LIST_COLS, { count: "exact" }).or(mine).neq("status", "removed");
     if (q) qb = qb.or(`title.ilike.%${q}%,summary.ilike.%${q}%,category.ilike.%${q}%`);
     if (tab[0] === "criados" && (sp.vis === "public" || sp.vis === "hidden")) qb = qb.eq("visibility", sp.vis === "public" ? "community" : "private");
     const r = await qb.order("updated_at", { ascending: false }).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -41,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     <header className="hero-card flex flex-wrap items-end justify-between gap-4">
       <div><span className="eyebrow"><Layers size={13} /> Biblioteca</span><h1 className="page-title" style={{ marginTop: 10 }}>Meus prompts</h1>
         <p className="page-sub">{counts[""]} na sua coleção · {counts.acervo} do acervo · {counts.comunidade} da comunidade · {counts.criados} criados por você.</p></div>
-      <div className="flex gap-2 flex-wrap"><Link href="/app/criar" className="btn btn-glass btn-sm"><PlusCircle size={15} /> Criar</Link><Link href="/app/loja" className="btn btn-primary btn-sm">Liberar mais <ArrowRight size={15} /></Link></div>
+      <div className="flex gap-2 flex-wrap"><Link href="/app/criar" className="btn btn-glass btn-sm"><PlusCircle size={15} /> Criar</Link><Link href={all ? "/app/loja" : "/app/planos"} className="btn btn-primary btn-sm">{all ? "Ver o acervo" : "Liberar todos"} <ArrowRight size={15} /></Link></div>
     </header>
     <div className="toolbar">
       <div className="tabs">{TABS.map(([k, l, I]) => <Link key={k} href={link({ tab: k || undefined, vis: undefined, page: undefined })} className={tab[0] === k ? "on" : ""}><I size={13} />{l}<span className="n">{counts[k]}</span></Link>)}</div>
@@ -50,9 +56,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     </div>
     {list.length === 0 ? <div className="card empty"><span className="ring">{tab[0] === "criados" ? <PenLine size={28} /> : tab[0] === "comunidade" ? <Users size={28} /> : <Gift size={28} />}</span>
       <strong>{q ? "Nada encontrado." : tab[0] === "criados" ? "Você ainda não criou nenhum prompt." : tab[0] === "comunidade" ? "Você ainda não pegou nada da comunidade." : "Sua coleção está vazia."}</strong>
-      <p className="muted" style={{ margin: 0, fontSize: 14 }}>{tab[0] === "criados" ? "Publique seu primeiro JSON de vídeo e compartilhe (ou deixe só para você)." : "Libere estilos na loja ou pegue de graça na comunidade."}</p>
-      <Link href={tab[0] === "criados" ? "/app/criar" : tab[0] === "comunidade" ? "/app/comunidade" : "/app/loja"} className="btn btn-primary btn-sm">{tab[0] === "criados" ? "Criar prompt" : tab[0] === "comunidade" ? "Abrir a comunidade" : "Abrir a loja"}</Link></div>
-      : <div className="pgrid">{list.map((p) => { const s = src.get(p.id)!; return <PromptCard key={p.id} p={p} owned origin={ORIGIN[s]} actions={s === "author" ? <OwnerQuick id={p.id} slug={p.slug} visibility={p.visibility} /> : undefined} />; })}</div>}
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>{tab[0] === "criados" ? "Publique seu primeiro JSON de vídeo e compartilhe (ou deixe só para você)." : "Libere o acervo inteiro com um pagamento só ou pegue de graça na comunidade."}</p>
+      <Link href={tab[0] === "criados" ? "/app/criar" : tab[0] === "comunidade" ? "/app/comunidade" : "/app/loja"} className="btn btn-primary btn-sm">{tab[0] === "criados" ? "Criar prompt" : tab[0] === "comunidade" ? "Abrir a comunidade" : "Abrir o acervo"}</Link></div>
+      : <div className="pgrid">{list.map((p) => { const s = src.get(p.id) ?? "purchase"; return <PromptCard key={p.id} p={p} owned origin={ORIGIN[s]} actions={s === "author" ? <OwnerQuick id={p.id} slug={p.slug} visibility={p.visibility} /> : undefined} />; })}</div>}
     <Pager page={page} pages={pages} base="/app/meus-prompts" params={{ tab: sp.tab, vis: sp.vis, q: sp.q }} />
   </div>;
 }
