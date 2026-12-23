@@ -28,7 +28,7 @@ async function stripeCheckout(method: Method, c: Charge): Promise<Created> {
     "line_items[0][price_data][unit_amount]": String(c.amountCents),
     "line_items[0][price_data][product_data][name]": c.title,
     "line_items[0][price_data][product_data][description]": `${c.prompts} créditos para liberar estilos de vídeo no acervo.`,
-    "payment_method_types[0]": method,
+    "allowed_payment_method_types[0]": method,
     success_url: `${base}/app/planos?checkout=sucesso&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/app/planos?checkout=cancelado`,
     client_reference_id: c.orderId,
@@ -72,5 +72,5 @@ export const POST = handle(async (req: Request) => {
     return Response.json({ checkoutUrl: made.checkoutUrl, pix: made.pix, reference: made.ref });
   }
   await db().from("mp_orders").update({ status: "failed" }).eq("id", order.id);
-  return fail(method === "pix" ? "Não foi possível gerar o PIX agora. Tente o cartão ou tente de novo." : "Não foi possível abrir o pagamento agora. Tente o PIX ou tente de novo.", 502);
+  return fail(method === "pix" ? "Não foi possível gerar o PIX agora. Tente o cartão ou tente de novo." : "Não foi possível abrir o pagamento agora. Tente o PIX ou tente de novo.", 503);
 });
