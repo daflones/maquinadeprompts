@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { secureFetch } from "@/lib/mq/client";
+import { track } from "@/lib/pixel";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -19,7 +20,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       const res = await secureFetch<{ ok?: boolean; role?: string; error?: string }>(`/api/auth/${mode}`, Object.fromEntries(f));
       if (!res.ok || !res.data.ok) { setError(res.data.error ?? "Não deu certo."); setBusy(false); return; }
       if (mode === "login") try { sessionStorage.setItem("mq_intro", "1"); } catch { /* modo privado */ }
-      if (mode === "register") { router.replace(`/boas-vindas${plano ? `?plano=${encodeURIComponent(plano)}` : ""}`); router.refresh(); return; }
+      if (mode === "register") { track("CompleteRegistration"); router.replace(`/boas-vindas${plano ? `?plano=${encodeURIComponent(plano)}` : ""}`); router.refresh(); return; }
       router.replace(plano ? `/app/planos?plano=${encodeURIComponent(plano)}` : sp.get("next") ?? (res.data.role === "admin" ? "/admin" : "/app"));
       router.refresh();
     } catch { setError("Falha de conexão. Tente de novo."); setBusy(false); }

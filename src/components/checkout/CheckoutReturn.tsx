@@ -8,6 +8,7 @@ import { Check, Clock3, Loader2, Sparkles, X } from "lucide-react";
 import { PaymentLight } from "./PaymentLight";
 import { clearAttempt, readAttempt, returnState, type CheckoutSelection, type ReturnState } from "./return";
 import { brl } from "@/lib/format";
+import { trackPurchase } from "@/lib/pixel";
 
 type Status = { status: string | null; planName: string | null; credits: number | null; amount: number | null; method: string | null; saldo: number };
 type Receipt = { ref: string; cancel: boolean; selection?: CheckoutSelection };
@@ -55,7 +56,7 @@ function ReturnSheet({ receipt, close }: { receipt: Receipt; close: () => void }
       if (abort.signal.aborted) return;
       // Voltar do navegador pode correr com a confirmação: confere de novo antes de mostrar "cancelado".
       const next = returnState(cur?.status ?? null, receipt.cancel && checks >= 2);
-      if (next !== "checking") { setData(cur); setState(next); if (next === "paid") router.refresh(); return; }
+      if (next !== "checking") { setData(cur); setState(next); if (next === "paid") { if (cur?.amount) trackPurchase(receipt.ref, cur.amount, cur.planName); router.refresh(); } return; }
       if (!receipt.ref || ++checks >= 5) setState("waiting");
       if (receipt.ref && checks < 45) timer = setTimeout(check, checks < 5 ? 1800 : 4000);
     }

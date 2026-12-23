@@ -6,6 +6,7 @@ import "@fontsource/instrument-serif/400-italic.css";
 import "./globals.css";
 import "./fx.css";
 import { CursorFX } from "@/components/fx/CursorFX";
+import { MetaPixel } from "@/components/MetaPixel";
 
 const url = process.env.NEXT_PUBLIC_APP_URL ?? "https://maquinadeprompts.seekerai.com.br";
 
@@ -21,7 +22,7 @@ export const viewport: Viewport = { themeColor: "#07070a", colorScheme: "dark" }
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body>{children}<CursorFX /></body>
+      <body>{children}<CursorFX /><MetaPixel /></body>
     </html>
   );
 }

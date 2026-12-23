@@ -7,6 +7,7 @@ import { CheckCircle2, ChevronRight, CreditCard, Crown, Loader2, Lock, QrCode, S
 import { PaymentLight } from "./PaymentLight";
 import { leaveForCheckout, type CheckoutSelection } from "./return";
 import { brl, brlNum } from "@/lib/format";
+import { track } from "@/lib/pixel";
 
 export type CheckoutPlan = { slug: string; name: string; price_cents: number; prompts: number; badge: string | null; description: string; features: string[]; featured: boolean };
 const ACCENTS = ["#22d3ee", "#ff6a1a", "#b69cff", "#2fd27a"];
@@ -40,6 +41,9 @@ export function PlanCheckout({ plans }: { plans: CheckoutPlan[] }) {
   async function pay() {
     if (!sheet || busy) return;
     setBusy(true); setError("");
+    // Antes do pedido, para dar tempo de sair antes da ida para a Stripe.
+    const plan = plans.find((p) => p.slug === sheet.slug);
+    if (plan) track("InitiateCheckout", { value: plan.price_cents / 100, currency: "BRL", content_name: plan.name, content_type: "product" });
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planSlug: sheet.slug, method: sheet.method }) });
       const data = await res.json() as { checkoutUrl?: string; reference?: string; error?: string };
