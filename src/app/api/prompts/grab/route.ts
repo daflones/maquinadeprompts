@@ -1,9 +1,11 @@
 import { apiUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fail, handle } from "@/lib/api";
+import { COMMUNITY_LOCKED, hasLibrary } from "@/lib/prompts";
 
 export const POST = handle(async (req: Request) => {
   const u = await apiUser(); if (u instanceof Response) return u;
+  if (!hasLibrary(u)) return fail(COMMUNITY_LOCKED, 402);
   const { id } = await req.json() as { id?: string };
   const { data: p } = await db().from("mp_prompts").select("id,is_library,visibility,available,status,author_id,grabs").eq("id", id ?? "").maybeSingle();
   if (!p || p.is_library || p.visibility !== "community" || p.status !== "active") return fail("Prompt não encontrado.", 404);

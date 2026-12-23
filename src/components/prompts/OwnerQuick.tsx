@@ -11,7 +11,7 @@ export function OwnerQuick({ id, slug, visibility }: { id: string; slug: string;
   async function toggle(e: React.MouseEvent) {
     e.preventDefault(); setBusy(true); const nv = v === "community" ? "private" : "community";
     const r = await fetch(`/api/prompts/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visibility: nv }) });
-    setBusy(false); if (!r.ok) { toast("Não deu certo."); return; }
+    setBusy(false); if (!r.ok) { toast(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "Não deu certo."); return; }
     setV(nv); toast(nv === "community" ? "Visível na comunidade" : "Oculto da comunidade"); router.refresh();
   }
   const btn: React.CSSProperties = { width: 34, height: 34, borderRadius: 11, background: "rgba(10,10,14,.7)", backdropFilter: "blur(8px)", borderColor: "rgba(255,255,255,.15)" };

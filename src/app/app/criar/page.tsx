@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { libraryCategories } from "@/lib/data";
-import { getPromptBySlugOrId } from "@/lib/prompts";
+import { getPromptBySlugOrId, hasLibrary } from "@/lib/prompts";
 import { PromptForm } from "@/components/prompts/PromptForm";
 
 export const metadata = { title: "Criar prompt" };
@@ -17,6 +17,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   }
   return <div className="flex flex-col gap-6">
     <header><h1 className="page-title">{init ? "Editar prompt" : "Criar prompt"}</h1><p className="page-sub">Escreva seu próprio JSON de vídeo (ou comece pelo modelo) e publique na comunidade se quiser.</p></header>
-    <PromptForm init={init} categories={cats} />
+    <PromptForm init={init} categories={cats} access={hasLibrary(u)} />
   </div>;
 }

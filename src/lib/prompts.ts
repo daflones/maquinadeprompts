@@ -12,8 +12,10 @@ export async function getPromptBySlugOrId(key: string): Promise<FullPrompt | nul
   return (data as unknown as FullPrompt) ?? null;
 }
 
-/** Quem pagou (ou é admin) usa todos os prompts do acervo, inclusive os que entrarem depois. */
+/** Quem pagou (ou é admin) usa todos os prompts do acervo, inclusive os que entrarem depois, e participa da comunidade. */
 export const hasLibrary = (u: User) => u.full_access || u.role === "admin";
+
+export const COMMUNITY_LOCKED = "A comunidade faz parte do acesso total. Libere o seu para publicar, pegar, avaliar e comentar.";
 
 export async function hasUnlock(userId: string, promptId: string) {
   const { data } = await db().from("mp_unlocks").select("prompt_id").eq("user_id", userId).eq("prompt_id", promptId).maybeSingle();
@@ -24,16 +26,17 @@ export async function hasUnlock(userId: string, promptId: string) {
 export async function canRead(user: User, p: FullPrompt | PromptRow): Promise<boolean> {
   if (user.role === "admin" || p.author_id === user.id) return true;
   if (p.status !== "active") return false;
-  if (p.is_library && user.full_access) return true;
+  if (p.is_library) return user.full_access || hasUnlock(user.id, p.id);
+  if (!user.full_access) return false; // a comunidade faz parte do acesso pago
   if (await hasUnlock(user.id, p.id)) return true;
-  if (!p.is_library && p.visibility === "community" && p.available) return true;
-  return false;
+  return p.visibility === "community" && p.available;
 }
 
 /** Coleção da pessoa: o que pegou, criou ou recebeu, e se o acervo inteiro está liberado. */
 export async function collection(u: User): Promise<{ all: boolean; src: Map<string, string> }> {
   const { data } = await db().from("mp_unlocks").select("prompt_id,source").eq("user_id", u.id).order("created_at", { ascending: false });
-  return { all: hasLibrary(u), src: new Map((data ?? []).map((r) => [r.prompt_id as string, r.source as string])) };
+  const all = hasLibrary(u);
+  return { all, src: new Map((data ?? []).filter((r) => all || r.source !== "community").map((r) => [r.prompt_id as string, r.source as string])) };
 }
 
 const LIB = "and(is_library.eq.true,status.eq.active)";

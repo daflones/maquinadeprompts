@@ -86,7 +86,7 @@ export default async function Home() {
       <div className="pgrid">{((featured.data ?? []) as PromptRow[]).map((p) => <PromptCard key={p.id} p={p} owned={all} />)}</div>
     </section>
     <section className="grid gap-3 md:grid-cols-2">
-      <Link href="/app/comunidade" className="card card-pad prompt-card spot-ring flex items-center gap-4"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#b69cff" }}><Users size={20} /></span><span style={{ flex: 1 }}><strong>Comunidade</strong><p className="muted" style={{ margin: "3px 0 0", fontSize: 13 }}>Pegue de graça, avalie e comente estilos de outros criadores.</p></span><ArrowRight size={16} /></Link>
+      <Link href="/app/comunidade" className="card card-pad prompt-card spot-ring flex items-center gap-4"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#b69cff" }}><Users size={20} /></span><span style={{ flex: 1 }}><strong>Comunidade</strong><p className="muted" style={{ margin: "3px 0 0", fontSize: 13 }}>Pegue, avalie e comente estilos de outros criadores.</p></span><ArrowRight size={16} /></Link>
       <Link href="/app/criar" className="card card-pad prompt-card spot-ring flex items-center gap-4"><span className="plan-icon" style={{ ["--plan-accent" as string]: "var(--accent)" }}><PenLine size={20} /></span><span style={{ flex: 1 }}><strong>Publicar o seu</strong><p className="muted" style={{ margin: "3px 0 0", fontSize: 13 }}>Seu JSON com narração pronta ou personalizada.</p></span><ArrowRight size={16} /></Link>
     </section>
   </div>;
