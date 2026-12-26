@@ -15,6 +15,7 @@ import { FlipCard } from "@/components/fx/FlipCard";
 import { CountUp } from "@/components/fx/CountUp";
 import { Tilt } from "@/components/fx/Tilt";
 import { currentUser } from "@/lib/auth";
+import { previewOf } from "@/lib/previews";
 import { getPlans, getShowcase, getSite, libraryCategories, PROMPT_LIST_COLS, type PromptRow } from "@/lib/data";
 import { db } from "@/lib/db";
 import { brlNum } from "@/lib/format";
@@ -77,9 +78,9 @@ function Words({ text, delay = 0, className = "" }: { text: string; delay?: numb
 }
 
 export default async function Home() {
-  const [user, plans, site, showcase, cats, featured] = await Promise.all([
+  const [user, plans, site, showcase, cats, library] = await Promise.all([
     currentUser(), getPlans(), getSite(), getShowcase(), libraryCategories(),
-    db().from("mp_prompts").select(PROMPT_LIST_COLS).eq("is_library", true).eq("status", "active").order("number").limit(40).then((r) => (r.data ?? []) as PromptRow[]),
+    db().from("mp_prompts").select(PROMPT_LIST_COLS).eq("is_library", true).eq("status", "active").order("number").limit(240).then((r) => (r.data ?? []) as PromptRow[]),
   ]);
   const total = cats.reduce((s, c) => s + c.n, 0) || 200;
   const real = showcase.filter((s) => s.video_url);
@@ -87,6 +88,9 @@ export default async function Home() {
   const vids = [AD_VIDEO, ...base.filter((v) => v.src !== AD_VIDEO.src)];
   const hero = [base[1] ?? base[0], base[0], base[2] ?? base[0]];
   const planHref = (slug: string) => user ? `/app/planos?plano=${slug}` : `/cadastro?plano=${slug}`;
+  // Amostra espalhada pelo acervo, para a landing mostrar todas as categorias e não só as primeiras.
+  const step = Math.max(1, Math.floor(library.length / 40));
+  const featured = library.filter((_, i) => i % step === 0).slice(0, 40);
   const rowA = featured.slice(0, 20), rowB = featured.slice(20, 40);
   const price = brlNum(plans[0]?.price_cents ?? 2900);
   const solo = plans.length < 2;
@@ -173,7 +177,7 @@ export default async function Home() {
         <Reveal delay={60}><h2 className="section-title">Você dirige.<br /><span className="serif muted" style={{ fontStyle: "italic" }}>O Claude executa.</span></h2></Reveal>
         <div style={{ marginTop: 50 }}>
           <StickySteps steps={[
-            { tag: "01 · ESCOLHA", title: "Escolha um molde do acervo", text: "Cada estilo é um vídeo completo, já roteirizado: cenas, câmera, legenda, trilha e efeitos. Um pagamento só libera todos.", stage: <div className="grid grid-cols-3 gap-3" style={{ padding: 22 }}>{featured.slice(0, 6).map((p) => <Cover key={p.id} palette={p.palette} title={p.title} number={p.number} category={p.category} small />)}</div> },
+            { tag: "01 · ESCOLHA", title: "Escolha um molde do acervo", text: "Cada estilo é um vídeo completo, já roteirizado: cenas, câmera, legenda, trilha e efeitos. Um pagamento só libera todos.", stage: <div className="grid grid-cols-3 gap-3" style={{ padding: 22 }}>{featured.filter((_, i) => i % 6 === 1).slice(0, 6).map((p) => { const m = previewOf(p); return <Cover key={p.id} palette={p.palette} title={p.title} number={p.number} category={p.category} poster={m.poster} video={m.video} small clean={!!m.video} />; })}</div> },
             { tag: "02 · VOZ", title: "Narração pronta ou do seu jeito", text: "Pegue o .mp3 que já vem com o molde, gere no ElevenLabs com as falas carregadas escolhendo a voz, ou baixe o roteiro .txt com pausas e personagem e grave você mesmo.", stage: <div style={{ padding: 28, display: "grid", gap: 16 }}>
               <div className="flex items-center gap-3"><span className="plan-icon" style={{ ["--plan-accent" as string]: "#22d3ee" }}><AudioLines size={18} /></span><div><strong>Carioca animada</strong><div className="muted" style={{ fontSize: 12.5 }}>eleven v4 · estabilidade 0,4</div></div></div>
               <div className="wave">{Array.from({ length: 48 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 12) * .08}s`, height: `${30 + Math.abs(Math.sin(i * .7)) * 70}%` }} />)}</div>
@@ -232,7 +236,7 @@ export default async function Home() {
       </div>
       <div style={{ marginTop: 46, display: "grid", gap: 16 }}>
         {[rowA, rowB].map((row, k) => <div key={k} className="marquee-mask"><div className={`marquee${k ? " marquee-rev" : ""}`} style={{ animationDuration: "90s" }}>
-          {[...row, ...row].map((p, i) => <div key={i} style={{ width: 200, flexShrink: 0 }}><Cover palette={p.palette} title={p.title} number={p.number} category={p.category} poster={p.poster_url} small /></div>)}
+          {[...row, ...row].map((p, i) => <div key={i} style={{ width: 200, flexShrink: 0 }}><Cover palette={p.palette} title={p.title} number={p.number} category={p.category} poster={previewOf(p).poster} small clean={!!previewOf(p).video} />{previewOf(p).video && <div style={{ padding: "10px 4px 0" }}><strong style={{ display: "block", fontSize: 14 }}>{p.title}</strong><small className="muted">{p.category}</small></div>}</div>)}
         </div></div>)}
       </div>
     </section>

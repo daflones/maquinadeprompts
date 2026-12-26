@@ -4,10 +4,11 @@ import { useEffect, useRef, type CSSProperties } from "react";
 /**
  * Capa do estilo. Com poster/vídeo: mostra o quadro e toca o vídeo ao passar o mouse
  * (no celular, quando o card está na tela). Vídeo sem poster mostra o próprio primeiro quadro.
+ * `clean`: quadro 9:16 inteiro, sem número nem título por cima (o texto do próprio vídeo fica legível).
  * Sem vídeo: pôster gerado pela paleta (cada estilo tem um desenho próprio).
  */
-export function Cover({ palette, title, number, demo, wide, small, poster, video, category }: {
-  palette: string[]; title: string; number?: number | null; demo?: string | null; wide?: boolean; small?: boolean; poster?: string | null; video?: string | null; category?: string;
+export function Cover({ palette, title, number, demo, wide, small, poster, video, category, clean }: {
+  palette: string[]; title: string; number?: number | null; demo?: string | null; wide?: boolean; small?: boolean; poster?: string | null; video?: string | null; category?: string; clean?: boolean;
 }) {
   const vref = useRef<HTMLVideoElement>(null);
   const [a = "#111", b = "#ff6a1a", c = "#ffb13d", d = "#8b5cf6"] = palette;
@@ -27,7 +28,7 @@ export function Cover({ palette, title, number, demo, wide, small, poster, video
   }, [video]);
   const play = () => { const v = vref.current; if (v) { v.currentTime = 0; void v.play().catch(() => {}); } };
   const stop = () => vref.current?.pause();
-  return <div className={`cover${wide ? " cover-wide" : ""}`} style={{ background: a }} onMouseEnter={video ? play : undefined} onMouseLeave={video ? stop : undefined}>
+  return <div className={`cover${wide ? " cover-wide" : ""}${clean ? " cover-clean" : ""}`} style={{ background: a }} onMouseEnter={video ? play : undefined} onMouseLeave={video ? stop : undefined}>
     {poster || video ? <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {poster && <img src={poster} alt="" className="cover-video" style={{ zIndex: 1 }} loading="lazy" />}
@@ -43,9 +44,9 @@ export function Cover({ palette, title, number, demo, wide, small, poster, video
       {number != null && <span aria-hidden="true" style={{ position: "absolute", right: "-4%", top: "18%", fontSize: small ? 70 : 110, fontWeight: 800, letterSpacing: "-.06em", lineHeight: 1, color: "transparent", WebkitTextStroke: `1.5px ${ink}33`, fontFamily: "var(--font-heading)" }}>{String(number).padStart(3, "0")}</span>}
       <span style={{ position: "absolute", inset: 0, opacity: .22, mixBlendMode: "overlay", backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E\")" }} />
     </>}
-    <span style={{ position: "absolute", left: 10, right: 10, top: 8, height: 2, borderRadius: 2, background: "rgba(255,255,255,.25)", zIndex: 3, overflow: "hidden" }}><span style={{ display: "block", width: `${30 + (seed % 50)}%`, height: "100%", background: "#fff" }} /></span>
+    {!clean && <><span style={{ position: "absolute", left: 10, right: 10, top: 8, height: 2, borderRadius: 2, background: "rgba(255,255,255,.25)", zIndex: 3, overflow: "hidden" }}><span style={{ display: "block", width: `${30 + (seed % 50)}%`, height: "100%", background: "#fff" }} /></span>
     <span style={{ position: "absolute", inset: 0, zIndex: 2, background: "linear-gradient(180deg, rgba(0,0,0,.25), transparent 25%, transparent 50%, rgba(0,0,0,.72))" }} />
     {number != null && <span className="cover-num" style={{ top: 16 }}>MQ-{String(number).padStart(3, "0")}</span>}
-    <span className="cover-title" style={small ? { fontSize: 15 } : undefined}>{category && !small && <small style={{ display: "block", fontSize: 10.5, fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", opacity: .75, marginBottom: 5 }}>{category}</small>}{title}</span>
+    <span className="cover-title" style={small ? { fontSize: 15 } : undefined}>{category && !small && <small style={{ display: "block", fontSize: 10.5, fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", opacity: .75, marginBottom: 5 }}>{category}</small>}{title}</span></>}
   </div>;
 }
