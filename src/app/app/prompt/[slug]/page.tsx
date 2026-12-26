@@ -4,6 +4,7 @@ import { ArrowLeft, AudioLines, Braces, Camera, Clapperboard, Clock, Music2, Pal
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canRead, getPromptBySlugOrId, hasLibrary, hasUnlock } from "@/lib/prompts";
+import { previewOf } from "@/lib/previews";
 import { Cover } from "@/components/ui/Cover";
 import { Comments, GrabButton, JsonPanel, OwnerActions, Rating } from "@/components/prompts/PromptClient";
 import { OwnerVideo } from "@/components/prompts/VideoField";
@@ -22,6 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const owned = await hasUnlock(u.id, p.id);
   let spec: Spec | null = null; try { spec = JSON.parse(p.body); } catch { /* texto livre */ }
   const community = !p.is_library;
+  const media = previewOf(p);
   const [{ data: myRate }, { data: comments }] = await Promise.all([
     db().from("mp_ratings").select("stars").eq("user_id", u.id).eq("prompt_id", p.id).maybeSingle(),
     db().from("mp_comments").select("id,body,created_at,user_id,user:mp_users(name,avatar_hue)").eq("prompt_id", p.id).eq("hidden", false).order("created_at"),
@@ -30,8 +32,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <Link href={community ? "/app/comunidade" : "/app/loja"} className="muted flex items-center gap-1.5" style={{ fontSize: 14 }}><ArrowLeft size={15} /> {community ? "Comunidade" : "Acervo"}</Link>
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <div className="flex flex-col gap-4">
-        {p.video_url ? <div className="vphone" style={{ maxWidth: 320 }}><div className="scr"><video src={p.video_url} poster={p.poster_url ?? undefined} controls playsInline loop preload="metadata" style={{ width: "100%", height: "100%", objectFit: community ? "contain" : "cover" }} /></div></div>
+        {media.video ? <div className="vphone" style={{ maxWidth: 320 }}><div className="scr"><video src={media.video} poster={media.poster ?? undefined} controls playsInline loop preload="metadata" style={{ width: "100%", height: "100%", objectFit: community ? "contain" : "cover" }} /></div></div>
           : <Cover palette={p.palette} title={p.title} number={p.is_library ? p.number : null} demo={p.demo} category={p.category} />}
+        {media.sample && <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>Prévia de 8 segundos do estilo, sem narração.{p.duration_s ? ` O JSON dirige o vídeo completo, de ${p.duration_s} segundos, com a sua marca.` : ""}</p>}
         {community && (p.author_id === u.id || u.role === "admin") && <OwnerVideo id={p.id} has={!!p.video_url} />}
         <div className="card card-pad flex flex-col gap-3" style={{ fontSize: 14 }}>
           <div className="flex flex-wrap gap-2"><span className="chip">{p.category}</span>{p.duration_s && <span className="chip"><Clock size={12} /> {p.duration_s}s</span>}<span className="chip">9:16 · 1080x1920</span></div>
