@@ -3,15 +3,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, AudioLines, Braces, Briefcase, Check, Clapperboard, Compass, Download, Eye, Heart, Megaphone, MessageCircle, Play, Rocket, Sparkles,
+  ArrowLeft, ArrowRight, AudioLines, Braces, Briefcase, Check, Compass, Download, Eye, Heart, Megaphone, MessageCircle, Play, Rocket, Sparkles,
   Star, Store, User, Users, Wand2,
 } from "lucide-react";
 import { LogoMark } from "../ui/Logo";
 import { Cover } from "../ui/Cover";
 import { FlipCard } from "../fx/FlipCard";
+import { STORIES, storyFor, type Story } from "./stories";
 
 type Video = { url: string; poster: string | null; title: string };
-type Style = { slug: string; title: string; category: string; palette: string[]; number: number | null; summary: string };
 
 const GOALS = [
   { v: "negocio", t: "Vídeos para o meu negócio", d: "Cardápio, produto, serviço, promoção.", i: Briefcase },
@@ -25,10 +25,10 @@ const TOUR = [
   { k: "estilo", n: "01", t: "Escolha o estilo", d: "O acervo tem 200 estilos. Cada um é um JSON de direção completo: cenas com tempo marcado, câmera, legendas palavra a palavra, trilha e efeitos. Um pagamento só libera todos.", tip: "Toque nos cartões para ver o que tem dentro.", i: Store },
   { k: "voz", n: "02", t: "Dê voz ao vídeo", d: "Conecte sua chave do ElevenLabs, escolha a voz ouvindo a prévia e gere o .mp3 com o tempo de cada palavra. Prefere a sua voz? Baixe o roteiro em .txt e grave do seu jeito. Alguns prompts já vêm com narração pronta.", tip: "A narração puxa as falas do prompt sozinha.", i: AudioLines },
   { k: "claude", n: "03", t: "Cole no Claude", d: "Mande o JSON (e o .mp3, se tiver) para o Claude. Ele escreve o código da animação, sincroniza a legenda com a voz, mixa trilha e efeitos e entrega o MP4 vertical, pronto para postar.", tip: "Sem editor de vídeo. Sem template.", i: Braces },
-  { k: "comunidade", n: "04", t: "Crie e troque na comunidade", d: "Publique seus próprios JSONs, deixe disponíveis para pegar, receba estrelas e comentários. Em Meus prompts você separa o acervo, o que pegou e o que criou, e oculta uma publicação com um toque.", tip: "Os melhores prompts sobem no ranking.", i: Users },
+  { k: "comunidade", n: "04", t: "Crie e troque na comunidade", d: "Publique seus próprios JSONs com o vídeo pronto em MP4, deixe disponíveis para pegar, receba estrelas e comentários. Em Meus prompts você separa o acervo, o que pegou e o que criou, e oculta uma publicação com um toque.", tip: "Os melhores prompts sobem no ranking.", i: Users },
 ];
 
-export function Onboarding({ name, access, hasKey, videos, styles, plano, replay }: { name: string; access: boolean; hasKey: boolean; videos: Video[]; styles: Style[]; plano: string | null; replay: boolean }) {
+export function Onboarding({ name, access, hasKey, videos, plano, replay }: { name: string; access: boolean; hasKey: boolean; videos: Video[]; plano: string | null; replay: boolean }) {
   const router = useRouter();
   const first = (name || "").trim().split(/\s+/)[0];
   const [step, setStep] = useState(0); // 0 boas-vindas · 1 objetivo · 2 convite · 3..6 tour · 7 fim
@@ -47,6 +47,7 @@ export function Onboarding({ name, access, hasKey, videos, styles, plano, replay
     router.replace(href); router.refresh();
   }
   const total = 8;
+  const story = storyFor(goal);
   const v = (i: number) => videos[i % Math.max(1, videos.length)];
 
   return <div className="onb">
@@ -111,7 +112,7 @@ export function Onboarding({ name, access, hasKey, videos, styles, plano, replay
                 <button className="btn btn-primary" onClick={next}>{step === 6 ? "Concluir tour" : "Próximo"} <ArrowRight size={16} /></button>
               </div>
             </div>
-            <div className="onb-stage">{t.k === "estilo" ? <StageEstilo styles={styles} /> : t.k === "voz" ? <StageVoz /> : t.k === "claude" ? <StageClaude video={v(1)} /> : <StageComunidade />}</div>
+            <div className="onb-stage">{t.k === "estilo" ? <StageEstilo story={story} /> : t.k === "voz" ? <StageVoz story={story} /> : t.k === "claude" ? <StageClaude story={story} /> : <StageComunidade story={story} />}</div>
           </div>; })()}
 
           {step === 7 && <div style={{ textAlign: "center" }}>
@@ -133,28 +134,29 @@ export function Onboarding({ name, access, hasKey, videos, styles, plano, replay
 }
 
 /* ---------------- Palcos do tour ---------------- */
-function StageEstilo({ styles }: { styles: Style[] }) {
-  const list = styles.length ? styles : [{ slug: "a", title: "Trailer Noir", category: "Cinema & Trailer", palette: ["#0a0a0a", "#d4d4d4", "#ff2b2b", "#f5f5f5"], number: 1, summary: "" }];
-  return <div style={{ padding: 22, display: "grid", gap: 12, gridTemplateColumns: `repeat(${Math.min(3, list.length)}, 1fr)` }}>
-    {list.slice(0, 3).map((s, i) => <motion.div key={s.slug} initial={{ opacity: 0, y: 40, rotate: (i - 1) * 6 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: .1 + i * .12, type: "spring", stiffness: 110, damping: 15 }}>
-      <FlipCard className="step-card" style={{ height: 300 }} front={<div style={{ padding: 8, height: "100%" }}><Cover palette={s.palette} title={s.title} number={s.number} demo={null} /></div>}
+function StageEstilo({ story }: { story: Story }) {
+  const others = Object.values(STORIES).filter((s) => s.key !== story.key);
+  const list = [others[0], story, others[1]];
+  return <div className="onb-styles">
+    {list.map((s, i) => <motion.div key={s.key} initial={{ opacity: 0, y: 40, rotate: (i - 1) * 6 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: .1 + i * .12, type: "spring", stiffness: 110, damping: 15 }}>
+      <FlipCard className="onb-flip" front={<Cover palette={s.palette} title={s.title} number={s.number} poster={s.poster} video={s.video} small />}
         back={<div style={{ padding: 16, height: "100%", background: "#0c0b10", display: "flex", flexDirection: "column", gap: 8 }}>
           <span className="chip" style={{ alignSelf: "flex-start", fontSize: 10.5 }}>{s.category}</span>
-          <pre className="mono" style={{ margin: 0, fontSize: 10.5, lineHeight: 1.6, color: "var(--fg2)", whiteSpace: "pre-wrap" }}>{`"cenas": [\n  { "funcao": "gancho",\n    "inicio_s": 0, "fim_s": 2.6,\n    "camera": "dolly-in",\n    "sfx": ["whoosh"] },\n  ...\n],\n"legendas": "palavra a palavra",\n"trilha": { "bpm": 112 }`}</pre>
+          <pre className="mono" style={{ margin: 0, fontSize: 10.5, lineHeight: 1.6, color: "var(--fg2)", whiteSpace: "pre-wrap" }}>{`"duracao_s": ${s.seconds},\n"cenas": [ // ${s.scenes}\n  { "funcao": "gancho",\n    "fala": "${s.falas[0]}",\n    "camera": "${s.camera}" },\n  ...\n],\n"legendas": "palavra a palavra"`}</pre>
           <span className="chip chip-accent" style={{ marginTop: "auto", alignSelf: "flex-start", fontSize: 11 }}><Sparkles size={11} /> no acesso total</span>
         </div>} />
     </motion.div>)}
   </div>;
 }
 
-function StageVoz() {
-  const falas = ["[excited] Olha isso aqui…", "Pão brioche selado na chapa.", "Comenta EU QUERO e garante o seu."];
+function StageVoz({ story }: { story: Story }) {
+  const { falas, voices } = story;
   const [n, setN] = useState(0);
   useEffect(() => { const t = setInterval(() => setN((x) => (x + 1) % 4), 1300); return () => clearInterval(t); }, []);
   return <div style={{ padding: 22, display: "flex", flexDirection: "column", gap: 12 }}>
-    <div className="flex gap-2 flex-wrap">{["Yuri · narrador", "Carioca hype", "Sky · calma"].map((v, i) => <span key={v} className={`chip${i === 1 ? " chip-accent" : ""}`} style={{ height: 34 }}><Play size={12} /> {v}</span>)}</div>
+    <div className="flex gap-2 flex-wrap">{voices.map((v, i) => <span key={v} className={`chip${i === 1 ? " chip-accent" : ""}`} style={{ height: 34 }}><Play size={12} /> {v}</span>)}</div>
     <div className="card" style={{ padding: 16 }}>
-      <small className="muted">Falas puxadas do prompt</small>
+      <small className="muted">Falas puxadas do prompt “{story.title}”</small>
       {falas.map((f, i) => <motion.div key={i} animate={{ opacity: i < n ? 1 : .25, x: i < n ? 0 : -6 }} className="flex items-center gap-3" style={{ padding: "9px 0", borderBottom: i < 2 ? "1px solid var(--border)" : 0, fontSize: 14 }}>
         <span className="mono muted" style={{ fontSize: 11 }}>f{i + 1}</span><span style={{ flex: 1 }}>{f}</span>{i < n && <Check size={14} style={{ color: "var(--ok)" }} />}</motion.div>)}
     </div>
@@ -166,7 +168,7 @@ function StageVoz() {
   </div>;
 }
 
-function StageClaude({ video }: { video?: Video }) {
+function StageClaude({ story }: { story: Story }) {
   const [p, setP] = useState(0);
   useEffect(() => { const t = setInterval(() => setP((x) => (x >= 100 ? 0 : x + 4)), 140); return () => clearInterval(t); }, []);
   const done = p >= 96;
@@ -174,31 +176,31 @@ function StageClaude({ video }: { video?: Video }) {
     <div className="flex flex-col gap-3" style={{ fontSize: 13.5 }}>
       <div style={{ alignSelf: "flex-end", maxWidth: "88%", padding: "12px 14px", borderRadius: "16px 16px 4px 16px", background: "rgba(255,106,26,.14)", border: "1px solid rgba(255,106,26,.3)" }}>
         <div className="flex gap-2 flex-wrap" style={{ marginBottom: 6 }}><span className="chip mono" style={{ fontSize: 11 }}><Braces size={11} /> estilo.json</span><span className="chip mono" style={{ fontSize: 11 }}><AudioLines size={11} /> narracao.mp3</span></div>
-        Faz esse vídeo pra minha hamburgueria 🍔
+        {story.ask}
       </div>
       <div style={{ maxWidth: "92%", padding: "12px 14px", borderRadius: "16px 16px 16px 4px", background: "rgba(255,255,255,.05)", border: "1px solid var(--border)" }}>
         <strong style={{ fontSize: 12, color: "var(--accent2)" }}>Claude</strong>
-        <p style={{ margin: "6px 0 10px", color: "var(--fg2)" }} className={done ? "" : "typing"}>{done ? "Pronto! Vídeo 1080x1920, 19s, legenda sincronizada e mix em -14 LUFS." : `Renderizando cena ${Math.min(7, Math.floor(p / 14) + 1)} de 7…`}</p>
+        <p style={{ margin: "6px 0 10px", color: "var(--fg2)" }} className={done ? "" : "typing"}>{done ? `Pronto! Vídeo 1080x1920, ${story.seconds}s, legenda sincronizada e mix em -14 LUFS.` : `Renderizando cena ${Math.min(story.scenes, Math.floor((p / 96) * story.scenes) + 1)} de ${story.scenes}…`}</p>
         <div style={{ height: 6, borderRadius: 6, background: "rgba(255,255,255,.08)", overflow: "hidden" }}><div style={{ width: `${p}%`, height: "100%", background: "linear-gradient(90deg,#ffb13d,#ff6a1a)" }} /></div>
       </div>
     </div>
     <motion.div className="vphone" animate={{ scale: done ? 1.04 : 1, rotate: done ? -2 : 0 }} style={{ width: 150 }}>
-      <div className="scr">{video ? <video src={video.url} poster={video.poster ?? undefined} autoPlay muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover", filter: done ? "none" : "blur(6px) brightness(.6)", transition: "filter .4s" }} /> : <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Clapperboard /></div>}</div>
+      <div className="scr"><video src={story.video} poster={story.poster} autoPlay muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover", filter: done ? "none" : "blur(6px) brightness(.6)", transition: "filter .4s" }} /></div>
     </motion.div>
   </div>;
 }
 
-function StageComunidade() {
+function StageComunidade({ story }: { story: Story }) {
   const [s, setS] = useState(0); const [vis, setVis] = useState(true);
   useEffect(() => { const t = setInterval(() => setS((x) => (x >= 5 ? 0 : x + 1)), 700); const u = setInterval(() => setVis((x) => !x), 2600); return () => { clearInterval(t); clearInterval(u); }; }, []);
   return <div style={{ padding: 22, display: "flex", flexDirection: "column", gap: 12 }}>
     <div className="card" style={{ padding: 16, display: "flex", gap: 14, alignItems: "center" }}>
-      <div style={{ width: 70, flexShrink: 0 }}><Cover palette={["#120c08", "#ffb432", "#ff5a1f", "#fff1da"]} title="" number={null} demo={null} small /></div>
-      <div style={{ flex: 1, minWidth: 0 }}><strong>Cardápio noturno premium</strong><div className="muted" style={{ fontSize: 12.5 }}>por você · Comida & Delivery</div>
+      <div style={{ width: 70, flexShrink: 0 }}><Cover palette={story.palette} title="" number={null} poster={story.poster} small /></div>
+      <div style={{ flex: 1, minWidth: 0 }}><strong>{story.title}</strong><div className="muted" style={{ fontSize: 12.5 }}>por você · {story.category} · com vídeo</div>
         <div className="flex items-center gap-1" style={{ marginTop: 6, color: "var(--accent2)" }}>{[1, 2, 3, 4, 5].map((k) => <Star key={k} size={15} fill={k <= s ? "currentColor" : "none"} />)}<span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>{s ? `${s}.0` : "—"}</span></div></div>
       <button className="chip" style={{ height: 32 }} aria-label="visibilidade"><Eye size={13} style={{ opacity: vis ? 1 : .3 }} /> {vis ? "Público" : "Oculto"}</button>
     </div>
-    {["Ficou absurdo no meu delivery 🔥", "Peguei e troquei só as cores. Top!"].map((c, i) => <motion.div key={c} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .4 + i * .5 }} className="flex gap-3" style={{ fontSize: 13.5 }}>
+    {story.comments.map((c, i) => <motion.div key={c} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .4 + i * .5 }} className="flex gap-3" style={{ fontSize: 13.5 }}>
       <span style={{ width: 30, height: 30, borderRadius: "50%", background: i ? "#8b5cf6" : "#22d3ee", flexShrink: 0 }} /><div className="card" style={{ padding: "10px 12px", flex: 1 }}><MessageCircle size={12} style={{ color: "var(--muted)" }} /> {c}</div></motion.div>)}
     <div className="tabs" style={{ alignSelf: "flex-start" }}><span className="on" style={{ padding: "6px 12px", borderRadius: 10 }}>Todos</span><span style={{ padding: "6px 12px" }}>Do acervo</span><span style={{ padding: "6px 12px" }}>Da comunidade</span><span style={{ padding: "6px 12px" }}>Criados</span></div>
   </div>;

@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Wand2 } from "lucide-react";
 import { toast } from "../ui/toast";
+import { VideoField } from "./VideoField";
+import { deleteVideo, uploadVideo, type PickedVideo } from "./video-upload";
 
-type Init = { narration_mode?: "ready" | "custom"; id?: string; title?: string; category?: string; summary?: string; body?: string; palette?: string[]; visibility?: string; available?: boolean; duration_s?: number | null };
+type Init = { video_url?: string | null; poster_url?: string | null; community?: boolean; narration_mode?: "ready" | "custom"; id?: string; title?: string; category?: string; summary?: string; body?: string; palette?: string[]; visibility?: string; available?: boolean; duration_s?: number | null };
 const TEMPLATE = JSON.stringify({
   maquina_de_prompts: { versao: "1.0", estilo: "Nome do seu estilo", categoria: "Sua categoria" },
   instrucoes_para_o_claude: ["Você é DIRETOR DE VÍDEO. Produza o vídeo descrito neste JSON 100% em código."],
@@ -20,13 +22,24 @@ const TEMPLATE = JSON.stringify({
 export function PromptForm({ init, categories, access }: { init?: Init; categories: string[]; access: boolean }) {
   const router = useRouter();
   const [f, setF] = useState({ title: init?.title ?? "", category: init?.category ?? categories[0] ?? "Geral", summary: init?.summary ?? "", body: init?.body ?? "", visibility: init?.visibility ?? (access ? "community" : "private"), available: init?.available ?? true, duration_s: init?.duration_s ?? 20, palette: (init?.palette?.length ? init.palette : ["#101016", "#ff6a1a", "#ffb13d", "#8b5cf6"]), narration_mode: init?.narration_mode ?? "custom" });
+  const [video, setVideo] = useState<PickedVideo | null>(null); const [current, setCurrent] = useState(init?.video_url ?? null); const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const jsonOk = (() => { if (!f.body.trim().startsWith("{")) return null; try { JSON.parse(f.body); return true; } catch { return false; } })();
   async function save() {
     setBusy(true); setErr("");
     const r = await fetch(init?.id ? `/api/prompts/${init.id}` : "/api/prompts", { method: init?.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, duration_s: Number(f.duration_s) || null }) });
-    const d = await r.json(); setBusy(false);
-    if (!r.ok) { setErr(d.error ?? "Não deu certo."); return; }
+    const d = await r.json();
+    if (!r.ok) { setBusy(false); setErr(d.error ?? "Não deu certo."); return; }
+    try {
+      if (video) { setProgress(0); await uploadVideo(init?.id ?? d.id, video, setProgress); }
+      else if (init?.video_url && !current) await deleteVideo(init.id!);
+    } catch (e) {
+      setBusy(false); setProgress(null);
+      // editando, dá para tentar de novo aqui; recém-criado, o botão de envio está na página do prompt
+      if (init?.id) { setErr((e as Error).message); return; }
+      toast(`Prompt salvo, mas sem o vídeo. ${(e as Error).message}`); router.push(`/app/prompt/${d.slug}?nova=1`); router.refresh(); return;
+    }
+    setBusy(false);
     toast(init?.id ? "Salvo!" : f.visibility === "community" ? "Publicado!" : "Prompt criado!"); router.push(init?.id ? "/app/meus-prompts?tab=criados" : `/app/prompt/${d.slug}?nova=1`); router.refresh();
   }
   return <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
@@ -51,6 +64,8 @@ export function PromptForm({ init, categories, access }: { init?: Init; categori
         <label className="flex items-center justify-between gap-3" style={{ fontSize: 14, opacity: f.visibility === "community" ? 1 : .5 }}><span><strong>Disponível para pegar</strong><span className="hint" style={{ display: "block", marginTop: 2 }}>Outras pessoas podem copiar o JSON.</span></span>
           <button type="button" role="switch" aria-checked={f.available} className="switch" disabled={f.visibility !== "community"} onClick={() => setF({ ...f, available: !f.available })}><span /></button></label>
       </div>
+      {init?.community !== false && <VideoField picked={video} current={current} poster={init?.poster_url} progress={progress}
+        onPick={(p) => { setVideo(p); if (p.seconds >= 3) setF((x) => ({ ...x, duration_s: Math.min(600, Math.round(p.seconds)) })); }} onClear={() => video ? setVideo(null) : setCurrent(null)} />}
       <div className="card card-pad flex flex-col gap-3">
         <strong style={{ fontSize: 14 }}>Narração</strong>
         {([["custom", "Personalizada", "Quem pegar gera no ElevenLabs com as falas do JSON ou baixa o roteiro .txt para gravar."], ["ready", "Pronta (.mp3)", "Depois de publicar, você envia o .mp3 (ou gera aqui) e quem pegar só baixa."]] as const).map(([k, t, d]) =>

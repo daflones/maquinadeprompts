@@ -2,12 +2,13 @@ import { apiUser } from "@/lib/auth";
 import { db, audit } from "@/lib/db";
 import { fail, handle } from "@/lib/api";
 import { COMMUNITY_LOCKED, hasLibrary } from "@/lib/prompts";
+import { removeVideo, videoVersion } from "@/lib/media";
 import { PromptInput, narrationFromBody } from "@/lib/schemas";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 async function owned(id: string, userId: string, admin: boolean) {
-  const { data } = await db().from("mp_prompts").select("id,author_id,is_library,visibility,narration_audio").eq("id", id).maybeSingle();
+  const { data } = await db().from("mp_prompts").select("id,author_id,is_library,visibility,narration_audio,video_url").eq("id", id).maybeSingle();
   if (!data) return null;
   if (!admin && data.author_id !== userId) return null;
   return data;
@@ -33,6 +34,8 @@ export const DELETE = handle(async (_req: Request, { params }: Ctx) => {
   const row = await owned(id, u.id, u.role === "admin");
   if (!row || (row.is_library && u.role !== "admin")) return fail("Sem permissão.", 403);
   await db().from("mp_prompts").delete().eq("id", id);
+  const v = videoVersion(id, row.video_url);
+  if (v) await removeVideo(id, v).catch(() => {});
   await audit(u.id, "prompt.delete", id);
   return Response.json({ ok: true });
 });
