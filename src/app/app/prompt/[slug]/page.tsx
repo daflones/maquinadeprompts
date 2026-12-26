@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { canRead, getPromptBySlugOrId, hasLibrary, hasUnlock } from "@/lib/prompts";
 import { Cover } from "@/components/ui/Cover";
 import { Comments, GrabButton, JsonPanel, OwnerActions, Rating } from "@/components/prompts/PromptClient";
+import { OwnerVideo } from "@/components/prompts/VideoField";
 import { NarrationPanel } from "@/components/prompts/NarrationPanel";
 
 type Spec = { cenas?: { funcao: string; inicio_s: number; fim_s: number; visual: string }[]; direcao_de_arte?: { paleta?: { hex: string; papel: string }[]; tipografia?: { destaque: string; texto: string } }; camera?: { movimento_base: string }; trilha?: { estilo: string; bpm: number }; narracao?: { voz?: { persona: string; tom: string } } };
@@ -29,8 +30,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <Link href={community ? "/app/comunidade" : "/app/loja"} className="muted flex items-center gap-1.5" style={{ fontSize: 14 }}><ArrowLeft size={15} /> {community ? "Comunidade" : "Acervo"}</Link>
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <div className="flex flex-col gap-4">
-        {p.video_url ? <div className="vphone" style={{ maxWidth: 320 }}><div className="scr"><video src={p.video_url} poster={p.poster_url ?? undefined} controls playsInline loop style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div></div>
+        {p.video_url ? <div className="vphone" style={{ maxWidth: 320 }}><div className="scr"><video src={p.video_url} poster={p.poster_url ?? undefined} controls playsInline loop preload="metadata" style={{ width: "100%", height: "100%", objectFit: community ? "contain" : "cover" }} /></div></div>
           : <Cover palette={p.palette} title={p.title} number={p.is_library ? p.number : null} demo={p.demo} category={p.category} />}
+        {community && (p.author_id === u.id || u.role === "admin") && <OwnerVideo id={p.id} has={!!p.video_url} />}
         <div className="card card-pad flex flex-col gap-3" style={{ fontSize: 14 }}>
           <div className="flex flex-wrap gap-2"><span className="chip">{p.category}</span>{p.duration_s && <span className="chip"><Clock size={12} /> {p.duration_s}s</span>}<span className="chip">9:16 · 1080x1920</span></div>
           {community && <span className="flex items-center gap-2 muted"><User size={14} /> por {p.author?.name ?? "alguém da comunidade"}</span>}

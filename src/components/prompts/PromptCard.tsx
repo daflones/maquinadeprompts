@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AudioLines, Clock, Download, EyeOff, Lock, Star, Unlock, User } from "lucide-react";
+import { AudioLines, Clock, Download, EyeOff, Lock, Play, Star, Unlock, User } from "lucide-react";
 import { Cover } from "../ui/Cover";
 import type { PromptRow } from "@/lib/data";
 
@@ -9,6 +9,7 @@ export function PromptCard({ p, owned, href, footer, origin, actions }: { p: Pro
     <div style={{ position: "relative" }}>
       <Link href={href ?? `/app/prompt/${p.slug}`} aria-label={p.title}><Cover palette={p.palette} title={p.title} number={p.is_library ? p.number : null} demo={p.demo} poster={p.poster_url} video={p.video_url} category={p.category} /></Link>
       {actions && <div style={{ position: "absolute", top: 10, right: 10, zIndex: 5, display: "flex", gap: 6 }}>{actions}</div>}
+      {p.video_url && !p.is_library && !hidden && <span className="chip" style={{ position: "absolute", left: 10, bottom: 54, zIndex: 4, fontSize: 11, background: "rgba(0,0,0,.6)", pointerEvents: "none" }}><Play size={11} /> vídeo</span>}
       {hidden && <span className="chip" style={{ position: "absolute", left: 10, bottom: 54, zIndex: 4, fontSize: 11, background: "rgba(0,0,0,.6)" }}><EyeOff size={11} /> oculto</span>}
     </div>
     <div style={{ padding: "12px 6px 4px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>

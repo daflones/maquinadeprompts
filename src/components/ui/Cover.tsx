@@ -1,8 +1,9 @@
 "use client";
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 /**
- * Capa do estilo. Com poster/vídeo: mostra o quadro e toca o vídeo ao passar o mouse.
+ * Capa do estilo. Com poster/vídeo: mostra o quadro e toca o vídeo ao passar o mouse
+ * (no celular, quando o card está na tela). Vídeo sem poster mostra o próprio primeiro quadro.
  * Sem vídeo: pôster gerado pela paleta (cada estilo tem um desenho próprio).
  */
 export function Cover({ palette, title, number, demo, wide, small, poster, video, category }: {
@@ -19,13 +20,18 @@ export function Cover({ palette, title, number, demo, wide, small, poster, video
     { width: "70%", height: "70%", right: "-22%", top: "28%", background: `radial-gradient(circle, ${d}, transparent 62%)` },
     { width: "60%", height: "60%", left: "15%", bottom: "-22%", background: `radial-gradient(circle, ${b}, transparent 60%)` },
   ];
+  useEffect(() => {
+    const v = vref.current; if (!v || !window.matchMedia("(hover: none)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) void v.play().catch(() => {}); else v.pause(); }, { threshold: .7 });
+    io.observe(v); return () => io.disconnect();
+  }, [video]);
   const play = () => { const v = vref.current; if (v) { v.currentTime = 0; void v.play().catch(() => {}); } };
   const stop = () => vref.current?.pause();
   return <div className={`cover${wide ? " cover-wide" : ""}`} style={{ background: a }} onMouseEnter={video ? play : undefined} onMouseLeave={video ? stop : undefined}>
-    {poster ? <>
+    {poster || video ? <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={poster} alt="" className="cover-video" style={{ zIndex: 1 }} loading="lazy" />
-      {video && <video ref={vref} src={video} muted loop playsInline preload="none" className="cover-video" />}
+      {poster && <img src={poster} alt="" className="cover-video" style={{ zIndex: 1 }} loading="lazy" />}
+      {video && <video ref={vref} src={video} muted loop playsInline preload={poster ? "none" : "metadata"} className="cover-video" />}
     </> : <>
       {shapes.map((s, i) => <span key={i} className={`c${i + 1} cover-anim`} style={{ ...s, filter: "blur(18px)", animation: `drift ${9 + i * 3}s ease-in-out ${-i * 2}s infinite alternate` }} />)}
       {variant === 0 && <span style={{ position: "absolute", inset: "-30%", background: `repeating-conic-gradient(from 0deg at 50% 50%, ${b}26 0 7deg, transparent 7deg 18deg)` }} />}

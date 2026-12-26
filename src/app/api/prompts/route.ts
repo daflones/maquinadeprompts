@@ -17,5 +17,5 @@ export const POST = handle(async (req: Request) => {
   if (error) throw error;
   await db().from("mp_unlocks").insert({ user_id: u.id, prompt_id: data.id, source: "author" });
   await audit(u.id, "prompt.create", data.id);
-  return Response.json({ ok: true, slug: data.slug });
+  return Response.json({ ok: true, id: data.id, slug: data.slug });
 });
